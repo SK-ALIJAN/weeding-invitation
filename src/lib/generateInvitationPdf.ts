@@ -16,12 +16,47 @@ export interface GeneratedPdfResult {
 }
 
 interface CachedCoupleAsset {
-  dataUrl: string;
+  img: HTMLImageElement;
   aspectRatio: number;
 }
 
+interface ResolvedFonts {
+  display: string;
+  script: string;
+  sans: string;
+  arabic: string;
+}
+
+const PAGE_W = 1240; // A4 ratio 210:297 (~150 DPI)
+const PAGE_H = 1754;
+
 let cachedCouplePromise: Promise<CachedCoupleAsset | null> | null = null;
-let cachedPdfBackgroundPromise: Promise<string | null> | null = null;
+let cachedBackdropCanvasPromise: Promise<HTMLCanvasElement | null> | null = null;
+
+function getResolvedFontFamily(className: string, fallback: string): string {
+  if (typeof document === "undefined") return fallback;
+  const el = document.createElement("span");
+  el.className = className;
+  el.style.position = "absolute";
+  el.style.visibility = "hidden";
+  el.style.pointerEvents = "none";
+  document.body.appendChild(el);
+  const family = window.getComputedStyle(el).fontFamily || fallback;
+  el.remove();
+  return family;
+}
+
+async function resolveAppFonts(): Promise<ResolvedFonts> {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+  return {
+    display: getResolvedFontFamily("font-display", '"Noto Serif Bengali", Georgia, serif'),
+    script: getResolvedFontFamily("font-script", '"Galada", "Noto Serif Bengali", cursive'),
+    sans: getResolvedFontFamily("font-sans", '"Noto Sans Bengali", system-ui, sans-serif'),
+    arabic: getResolvedFontFamily("font-arabic", '"Amiri", "Traditional Arabic", serif'),
+  };
+}
 
 async function loadNikahCoupleAsset(): Promise<CachedCoupleAsset | null> {
   if (typeof window === "undefined") return null;
@@ -30,23 +65,9 @@ async function loadNikahCoupleAsset(): Promise<CachedCoupleAsset | null> {
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
-        try {
-          const canvas = document.createElement("canvas");
-          canvas.width = img.naturalWidth || 600;
-          canvas.height = img.naturalHeight || 800;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) {
-            resolve(null);
-            return;
-          }
-          ctx.drawImage(img, 0, 0);
-          resolve({
-            dataUrl: canvas.toDataURL("image/jpeg", 0.92),
-            aspectRatio: canvas.width / canvas.height,
-          });
-        } catch {
-          resolve(null);
-        }
+        const w = img.naturalWidth || 600;
+        const h = img.naturalHeight || 800;
+        resolve({ img, aspectRatio: w / h });
       };
       img.onerror = () => resolve(null);
       img.src = "/images/nikah-couple.jpg";
@@ -83,15 +104,14 @@ function drawCanvasLeaf(
   ctx.fill();
 
   ctx.strokeStyle = "rgba(140, 106, 46, 0.72)";
-  ctx.lineWidth = 1.2;
+  ctx.lineWidth = 1.3;
   ctx.stroke();
 
-  // Central leaf vein
   ctx.beginPath();
   ctx.moveTo(2, 0);
   ctx.quadraticCurveTo(length * 0.5, -width * 0.06, length * 0.9, 0);
   ctx.strokeStyle = "rgba(120, 88, 34, 0.55)";
-  ctx.lineWidth = 0.85;
+  ctx.lineWidth = 0.95;
   ctx.stroke();
 
   ctx.restore();
@@ -114,7 +134,7 @@ function drawCanvasBlossom(
     ctx.fillStyle = "rgba(255, 252, 245, 0.88)";
     ctx.fill();
     ctx.strokeStyle = "rgba(168, 131, 64, 0.45)";
-    ctx.lineWidth = 0.7;
+    ctx.lineWidth = 0.8;
     ctx.stroke();
     ctx.restore();
   }
@@ -144,57 +164,51 @@ function drawCanvasBotanicalCorner(
     ctx.scale(-1, -1);
   }
 
-  // Soft watercolor splash behind corner leaves
-  const wash = ctx.createRadialGradient(55, 55, 10, 80, 80, 210);
+  const wash = ctx.createRadialGradient(65, 65, 12, 95, 95, 245);
   wash.addColorStop(0, "rgba(216, 189, 134, 0.34)");
   wash.addColorStop(0.55, "rgba(229, 209, 168, 0.16)");
   wash.addColorStop(1, "rgba(249, 244, 234, 0)");
   ctx.fillStyle = wash;
-  ctx.fillRect(0, 0, 310, 310);
+  ctx.fillRect(0, 0, 360, 360);
 
-  // Main sweeping curved botanical stem
   ctx.beginPath();
-  ctx.moveTo(16, 260);
-  ctx.bezierCurveTo(28, 155, 76, 82, 245, 20);
+  ctx.moveTo(18, 305);
+  ctx.bezierCurveTo(32, 182, 88, 96, 288, 24);
   ctx.strokeStyle = "rgba(140, 106, 46, 0.75)";
-  ctx.lineWidth = 1.9;
+  ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  // Secondary inner olive branch
   ctx.beginPath();
-  ctx.moveTo(46, 178);
-  ctx.quadraticCurveTo(106, 112, 198, 66);
+  ctx.moveTo(54, 208);
+  ctx.quadraticCurveTo(124, 132, 232, 78);
   ctx.strokeStyle = "rgba(158, 123, 59, 0.65)";
-  ctx.lineWidth = 1.3;
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // Leaves along primary stem
-  drawCanvasLeaf(ctx, 26, 212, -1.95, 42, 13, 0.48);
-  drawCanvasLeaf(ctx, 32, 198, -0.75, 36, 11, 0.42);
-  drawCanvasLeaf(ctx, 48, 158, -2.05, 46, 14, 0.54);
-  drawCanvasLeaf(ctx, 64, 135, -0.58, 40, 12, 0.45);
-  drawCanvasLeaf(ctx, 88, 104, -1.78, 45, 14, 0.5);
-  drawCanvasLeaf(ctx, 118, 78, -0.38, 44, 13, 0.48);
-  drawCanvasLeaf(ctx, 146, 56, -1.42, 40, 12, 0.52);
-  drawCanvasLeaf(ctx, 182, 38, -0.22, 42, 12, 0.46);
-  drawCanvasLeaf(ctx, 214, 26, -0.92, 34, 10, 0.44);
+  drawCanvasLeaf(ctx, 30, 248, -1.95, 48, 15, 0.48);
+  drawCanvasLeaf(ctx, 38, 232, -0.75, 42, 13, 0.42);
+  drawCanvasLeaf(ctx, 56, 185, -2.05, 52, 16, 0.54);
+  drawCanvasLeaf(ctx, 74, 158, -0.58, 46, 14, 0.45);
+  drawCanvasLeaf(ctx, 104, 122, -1.78, 52, 16, 0.5);
+  drawCanvasLeaf(ctx, 138, 92, -0.38, 50, 15, 0.48);
+  drawCanvasLeaf(ctx, 172, 66, -1.42, 46, 14, 0.52);
+  drawCanvasLeaf(ctx, 214, 44, -0.22, 48, 14, 0.46);
+  drawCanvasLeaf(ctx, 252, 30, -0.92, 40, 12, 0.44);
 
-  // Leaves along secondary inner sprig
-  drawCanvasLeaf(ctx, 94, 124, 0.25, 34, 10, 0.4);
-  drawCanvasLeaf(ctx, 132, 96, -0.82, 34, 10, 0.42);
-  drawCanvasLeaf(ctx, 166, 80, 0.14, 32, 9.5, 0.38);
+  drawCanvasLeaf(ctx, 110, 146, 0.25, 40, 12, 0.4);
+  drawCanvasLeaf(ctx, 155, 112, -0.82, 40, 12, 0.42);
+  drawCanvasLeaf(ctx, 195, 94, 0.14, 38, 11, 0.38);
 
-  // Delicate white-gold daisy blossoms & buds
-  drawCanvasBlossom(ctx, 82, 62, 14);
-  drawCanvasBlossom(ctx, 56, 98, 10);
-  drawCanvasBlossom(ctx, 152, 98, 11);
+  drawCanvasBlossom(ctx, 96, 72, 16);
+  drawCanvasBlossom(ctx, 66, 115, 12);
+  drawCanvasBlossom(ctx, 178, 115, 13);
 
   const buds = [
-    { x: 112, y: 46, r: 3.4 },
-    { x: 122, y: 52, r: 2.6 },
-    { x: 42, y: 126, r: 3.0 },
-    { x: 204, y: 56, r: 3.0 },
-    { x: 232, y: 34, r: 2.6 },
+    { x: 132, y: 54, r: 4 },
+    { x: 144, y: 61, r: 3 },
+    { x: 50, y: 148, r: 3.5 },
+    { x: 240, y: 66, r: 3.5 },
+    { x: 274, y: 40, r: 3 },
   ];
   buds.forEach((b) => {
     ctx.beginPath();
@@ -206,45 +220,164 @@ function drawCanvasBotanicalCorner(
   ctx.restore();
 }
 
-async function getThemedPdfBackground(): Promise<string | null> {
+function drawFourPointStarCanvas(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  color = "#9E7B3B"
+) {
+  ctx.save();
+  ctx.fillStyle = color;
+  const inner = r * 0.3;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + inner, cy - inner);
+  ctx.lineTo(cx + r, cy);
+  ctx.lineTo(cx + inner, cy + inner);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - inner, cy + inner);
+  ctx.lineTo(cx - r, cy);
+  ctx.lineTo(cx - inner, cy - inner);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSmallHeartCanvas(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  color = "#9E7B3B"
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.9);
+  ctx.bezierCurveTo(-size * 1.4, -size * 0.1, -size * 0.75, -size * 1.15, 0, -size * 0.35);
+  ctx.bezierCurveTo(size * 0.75, -size * 1.15, size * 1.4, -size * 0.1, 0, size * 0.9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSwirlFlourishCanvas(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  y: number
+) {
+  ctx.save();
+  ctx.strokeStyle = "#9E7B3B";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(centerX - 230, y);
+  ctx.lineTo(centerX - 38, y);
+  ctx.moveTo(centerX + 38, y);
+  ctx.lineTo(centerX + 230, y);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(centerX - 236, y, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(centerX + 236, y, 5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  drawSmallHeartCanvas(ctx, centerX, y, 12, "#9E7B3B");
+  ctx.restore();
+}
+
+function drawHeartDividerCanvas(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  y: number,
+  halfWidth = 260
+) {
+  ctx.save();
+  ctx.strokeStyle = "#B89858";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(centerX - halfWidth, y);
+  ctx.lineTo(centerX - 34, y);
+  ctx.moveTo(centerX + 34, y);
+  ctx.lineTo(centerX + halfWidth, y);
+  ctx.stroke();
+  drawSmallHeartCanvas(ctx, centerX, y, 11, "#9E7B3B");
+  ctx.restore();
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fillStyle?: string,
+  strokeStyle?: string,
+  lineWidth = 2
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fillStyle) {
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+  }
+  if (strokeStyle) {
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+async function getBackdropCanvas(): Promise<HTMLCanvasElement | null> {
   if (typeof document === "undefined") return null;
-  if (!cachedPdfBackgroundPromise) {
-    cachedPdfBackgroundPromise = Promise.resolve().then(() => {
+  if (!cachedBackdropCanvasPromise) {
+    cachedBackdropCanvasPromise = Promise.resolve().then(() => {
       try {
-        const w = 1050; // A4 ratio 1 : 1.414
-        const h = 1485;
         const canvas = document.createElement("canvas");
-        canvas.width = w;
-        canvas.height = h;
+        canvas.width = PAGE_W;
+        canvas.height = PAGE_H;
         const ctx = canvas.getContext("2d");
         if (!ctx) return null;
 
         // Warm Ivory Parchment Base
         ctx.fillStyle = "#F9F4EA";
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(0, 0, PAGE_W, PAGE_H);
 
         // Soft ambient center champagne glow
-        const centerGlow = ctx.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 680);
+        const centerGlow = ctx.createRadialGradient(
+          PAGE_W / 2,
+          PAGE_H / 2,
+          50,
+          PAGE_W / 2,
+          PAGE_H / 2,
+          800
+        );
         centerGlow.addColorStop(0, "rgba(255, 252, 245, 0.72)");
         centerGlow.addColorStop(1, "rgba(244, 234, 214, 0.25)");
         ctx.fillStyle = centerGlow;
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(0, 0, PAGE_W, PAGE_H);
 
-        // Subtle Islamic 8-point Star Geometric Lattice Watermark across page
+        // Subtle Islamic 8-point Star Geometric Lattice Watermark
         ctx.save();
         ctx.strokeStyle = "rgba(168, 131, 64, 0.055)";
-        ctx.lineWidth = 1.1;
-        const tile = 150;
-        for (let gx = tile / 2; gx < w; gx += tile) {
-          for (let gy = tile / 2; gy < h; gy += tile) {
+        ctx.lineWidth = 1.3;
+        const tile = 175;
+        for (let gx = tile / 2; gx < PAGE_W; gx += tile) {
+          for (let gy = tile / 2; gy < PAGE_H; gy += tile) {
             ctx.beginPath();
-            ctx.arc(gx, gy, 28, 0, Math.PI * 2);
+            ctx.arc(gx, gy, 32, 0, Math.PI * 2);
             ctx.stroke();
 
             ctx.beginPath();
             for (let k = 0; k < 8; k++) {
               const a = (k * Math.PI) / 4;
-              const r = k % 2 === 0 ? 48 : 22;
+              const r = k % 2 === 0 ? 56 : 26;
               const px = gx + Math.cos(a) * r;
               const py = gy + Math.sin(a) * r;
               if (k === 0) ctx.moveTo(px, py);
@@ -256,177 +389,564 @@ async function getThemedPdfBackground(): Promise<string | null> {
         }
         ctx.restore();
 
-        // Faint Islamic Mihrab Arch & Dome Watermark in Center Background
+        // Faint Islamic Mihrab Arch Watermark
         ctx.save();
         ctx.strokeStyle = "rgba(168, 131, 64, 0.085)";
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(w / 2, 150);
-        ctx.bezierCurveTo(w / 2 - 220, 260, w / 2 - 360, 420, w / 2 - 360, 640);
-        ctx.lineTo(w / 2 - 360, h - 180);
-        ctx.lineTo(w / 2 + 360, h - 180);
-        ctx.lineTo(w / 2 + 360, 640);
-        ctx.bezierCurveTo(w / 2 + 360, 420, w / 2 + 220, 260, w / 2, 150);
+        ctx.moveTo(PAGE_W / 2, 175);
+        ctx.bezierCurveTo(PAGE_W / 2 - 260, 305, PAGE_W / 2 - 425, 495, PAGE_W / 2 - 425, 755);
+        ctx.lineTo(PAGE_W / 2 - 425, PAGE_H - 210);
+        ctx.lineTo(PAGE_W / 2 + 425, PAGE_H - 210);
+        ctx.lineTo(PAGE_W / 2 + 425, 755);
+        ctx.bezierCurveTo(PAGE_W / 2 + 425, 495, PAGE_W / 2 + 260, 305, PAGE_W / 2, 175);
         ctx.stroke();
 
-        // Subtle inner arch silhouette
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(w / 2, 178);
-        ctx.bezierCurveTo(w / 2 - 195, 280, w / 2 - 330, 430, w / 2 - 330, 640);
-        ctx.lineTo(w / 2 - 330, h - 205);
-        ctx.lineTo(w / 2 + 330, h - 205);
-        ctx.lineTo(w / 2 + 330, 640);
-        ctx.bezierCurveTo(w / 2 + 330, 430, w / 2 + 195, 280, w / 2, 178);
+        ctx.moveTo(PAGE_W / 2, 208);
+        ctx.bezierCurveTo(PAGE_W / 2 - 230, 330, PAGE_W / 2 - 390, 508, PAGE_W / 2 - 390, 755);
+        ctx.lineTo(PAGE_W / 2 - 390, PAGE_H - 240);
+        ctx.lineTo(PAGE_W / 2 + 390, PAGE_H - 240);
+        ctx.lineTo(PAGE_W / 2 + 390, 755);
+        ctx.bezierCurveTo(PAGE_W / 2 + 390, 508, PAGE_W / 2 + 230, 330, PAGE_W / 2, 208);
         ctx.stroke();
         ctx.restore();
 
-        // 4-Corner Rich Botanical Leaf & Blossom Sprays
-        drawCanvasBotanicalCorner(ctx, w, h, "tl");
-        drawCanvasBotanicalCorner(ctx, w, h, "tr");
-        drawCanvasBotanicalCorner(ctx, w, h, "bl");
-        drawCanvasBotanicalCorner(ctx, w, h, "br");
+        // 4-Corner Rich Botanical Sprays
+        drawCanvasBotanicalCorner(ctx, PAGE_W, PAGE_H, "tl");
+        drawCanvasBotanicalCorner(ctx, PAGE_W, PAGE_H, "tr");
+        drawCanvasBotanicalCorner(ctx, PAGE_W, PAGE_H, "bl");
+        drawCanvasBotanicalCorner(ctx, PAGE_W, PAGE_H, "br");
 
-        return canvas.toDataURL("image/jpeg", 0.9);
+        // Double Champagne Gold Hairline Frame
+        ctx.strokeStyle = "#B89858";
+        ctx.lineWidth = 3.2;
+        ctx.strokeRect(62, 62, PAGE_W - 124, PAGE_H - 124);
+
+        ctx.strokeStyle = "#D0B682";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(77, 77, PAGE_W - 154, PAGE_H - 154);
+
+        drawFourPointStarCanvas(ctx, 77, 77, 9);
+        drawFourPointStarCanvas(ctx, PAGE_W - 77, 77, 9);
+        drawFourPointStarCanvas(ctx, 77, PAGE_H - 77, 9);
+        drawFourPointStarCanvas(ctx, PAGE_W - 77, PAGE_H - 77, 9);
+
+        ctx.fillStyle = "#F9F4EA";
+        ctx.fillRect(PAGE_W / 2 - 35, 50, 70, 35);
+        drawFourPointStarCanvas(ctx, PAGE_W / 2, 68, 16);
+
+        return canvas;
       } catch {
         return null;
       }
     });
   }
-  return cachedPdfBackgroundPromise;
+  return cachedBackdropCanvasPromise;
 }
 
-async function renderArabicBismillahPng(arabicText: string): Promise<string | null> {
-  if (typeof document === "undefined") return null;
-  try {
-    if (document.fonts?.ready) {
-      await document.fonts.ready;
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  const words = trimmed.split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      if (ctx.measureText(word).width <= maxWidth) {
+        current = word;
+      } else {
+        let chunk = "";
+        for (const ch of word) {
+          if (ctx.measureText(chunk + ch).width <= maxWidth) {
+            chunk += ch;
+          } else {
+            if (chunk) lines.push(chunk);
+            chunk = ch;
+          }
+        }
+        current = chunk;
+      }
     }
-    const canvas = document.createElement("canvas");
-    canvas.width = 960;
-    canvas.height = 140;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#8C6A2E";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.direction = "rtl";
-    ctx.font = 'bold 64px "Amiri", "Traditional Arabic", "Noto Naskh Arabic", serif';
-    ctx.fillText(arabicText, canvas.width / 2, canvas.height / 2);
-
-    return canvas.toDataURL("image/png");
-  } catch {
-    return null;
   }
+  if (current) lines.push(current);
+  return lines;
 }
 
-function drawFourPointStar(doc: jsPDF, cx: number, cy: number, r: number) {
-  doc.setFillColor(158, 123, 59);
-  const inner = r * 0.3;
-  doc.triangle(cx, cy - r, cx - inner, cy, cx + inner, cy, "F");
-  doc.triangle(cx, cy + r, cx - inner, cy, cx + inner, cy, "F");
-  doc.triangle(cx - r, cy, cx, cy - inner, cx, cy + inner, "F");
-  doc.triangle(cx + r, cy, cx, cy - inner, cx, cy + inner, "F");
+function drawCenteredLines(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  x: number,
+  startY: number,
+  lineHeight: number
+): number {
+  let y = startY;
+  for (const line of lines) {
+    ctx.fillText(line, x, y);
+    y += lineHeight;
+  }
+  return y;
 }
 
-function drawSmallHeart(doc: jsPDF, cx: number, cy: number, size: number) {
-  doc.setFillColor(158, 123, 59);
-  doc.circle(cx - size * 0.45, cy - size * 0.2, size * 0.48, "F");
-  doc.circle(cx + size * 0.45, cy - size * 0.2, size * 0.48, "F");
-  doc.triangle(
-    cx - size * 0.9,
-    cy - size * 0.05,
-    cx + size * 0.9,
-    cy - size * 0.05,
-    cx,
-    cy + size * 0.95,
-    "F"
-  );
-}
-
-function drawRoyalPageFrame(
-  doc: jsPDF,
-  pageWidth: number,
-  pageHeight: number,
-  bgDataUrl: string | null
-) {
-  const centerX = pageWidth / 2;
-
-  if (bgDataUrl) {
-    doc.addImage(bgDataUrl, "JPEG", 0, 0, pageWidth, pageHeight);
+function createPageCanvas(backdrop: HTMLCanvasElement | null): {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+} {
+  const canvas = document.createElement("canvas");
+  canvas.width = PAGE_W;
+  canvas.height = PAGE_H;
+  const ctx = canvas.getContext("2d")!;
+  if (backdrop) {
+    ctx.drawImage(backdrop, 0, 0);
   } else {
-    doc.setFillColor(249, 244, 234);
-    doc.rect(0, 0, pageWidth, pageHeight, "F");
+    ctx.fillStyle = "#F9F4EA";
+    ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+  }
+  return { canvas, ctx };
+}
+
+function renderPage1(
+  backdrop: HTMLCanvasElement | null,
+  fonts: ResolvedFonts,
+  coupleAsset: CachedCoupleAsset | null,
+  wedding: WeddingDetails,
+  guest: GuestInviteInput,
+  addressedGuest: string,
+  boubhatEvent: WeddingEvent | undefined
+): string {
+  const { canvas, ctx } = createPageCanvas(backdrop);
+  const centerX = PAGE_W / 2;
+
+  ctx.textBaseline = "top";
+  let y = 112;
+
+  // Arabic Bismillah
+  ctx.save();
+  ctx.direction = "rtl";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 44px ${fonts.arabic}`;
+  ctx.fillText(wedding.arabicBismillah, centerX, y);
+  ctx.restore();
+  y += 66;
+
+  // Assalamu Alaikum & Quranic Verse
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#5B4A32";
+  ctx.font = `600 22px ${fonts.sans}`;
+  ctx.fillText("আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহি ওয়া বারাকাতুহ", centerX, y);
+  y += 34;
+
+  ctx.fillStyle = "#7B6648";
+  ctx.font = `500 22px ${fonts.display}`;
+  const verseLines = wrapCanvasText(ctx, wedding.quranicVerse, 980);
+  y = drawCenteredLines(ctx, verseLines, centerX, y, 30) + 14;
+
+  // Decorative Invite Line
+  ctx.fillStyle = "#5B4A32";
+  ctx.font = `600 19px ${fonts.sans}`;
+  ctx.fillText("সাদর আমন্ত্রণ", centerX, y);
+  ctx.strokeStyle = "#B89858";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(centerX - 360, y + 10);
+  ctx.lineTo(centerX - 110, y + 10);
+  ctx.moveTo(centerX + 110, y + 10);
+  ctx.lineTo(centerX + 360, y + 10);
+  ctx.stroke();
+  y += 38;
+
+  // Calligraphic Headline
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `400 54px ${fonts.script}`;
+  ctx.fillText("শুভ বিবাহের সাদর আমন্ত্রণ", centerX, y);
+  y += 72;
+
+  // Couple Illustration (with circular/arched clean crop)
+  if (coupleAsset) {
+    const imgH = 310;
+    const imgW = imgH * coupleAsset.aspectRatio;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(centerX - imgW / 2, y, imgW, imgH, 22);
+    ctx.clip();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(coupleAsset.img, centerX - imgW / 2, y, imgW, imgH);
+    ctx.restore();
+    y += imgH + 22;
+  } else {
+    y += 30;
   }
 
-  // Double Champagne Gold Hairline Frame
-  doc.setDrawColor(184, 152, 88);
-  doc.setLineWidth(0.55);
-  doc.rect(10.5, 10.5, pageWidth - 21, pageHeight - 21);
+  // Couple Headline
+  const coupleLine = `${wedding.groom.fullName}  শুভ পরিণয়  ${wedding.bride.fullName}`;
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `400 50px ${fonts.script}`;
+  if (ctx.measureText(coupleLine).width > 980) {
+    ctx.font = `400 42px ${fonts.script}`;
+  }
+  ctx.fillText(coupleLine, centerX, y);
+  y += 62;
 
-  doc.setDrawColor(208, 182, 130);
-  doc.setLineWidth(0.25);
-  doc.rect(13, 13, pageWidth - 26, pageHeight - 26);
+  drawSwirlFlourishCanvas(ctx, centerX, y);
+  y += 34;
 
-  drawFourPointStar(doc, 13, 13, 1.5);
-  drawFourPointStar(doc, pageWidth - 13, 13, 1.5);
-  drawFourPointStar(doc, 13, pageHeight - 13, 1.5);
-  drawFourPointStar(doc, pageWidth - 13, pageHeight - 13, 1.5);
+  // Highlighted Personalized Guest Invitation Card
+  ctx.font = `700 34px ${fonts.display}`;
+  const guestNameLines = wrapCanvasText(ctx, addressedGuest, 840);
+  const hasCity = guest.guestCity.trim().length > 0;
+  const boxHeight = 64 + guestNameLines.length * 44 + (hasCity ? 34 : 0);
 
-  doc.setFillColor(249, 244, 234);
-  doc.rect(centerX - 6, 8.5, 12, 6, "F");
-  drawFourPointStar(doc, centerX, 11.5, 2.7);
+  drawRoundedRect(ctx, 140, y, PAGE_W - 280, boxHeight, 18, "#FEFBF5", "#A88340", 2.5);
+  drawRoundedRect(ctx, 150, y + 10, PAGE_W - 300, boxHeight - 20, 12, undefined, "#DAC394", 1.2);
+
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 18px ${fonts.sans}`;
+  ctx.fillText("সাদর আমন্ত্রণ জ্ঞাপনে", centerX, y + 24);
+
+  ctx.fillStyle = "#4A3B28";
+  ctx.font = `700 34px ${fonts.display}`;
+  const afterGuestY = drawCenteredLines(ctx, guestNameLines, centerX, y + 54, 44);
+
+  if (hasCity) {
+    ctx.fillStyle = "#7B6648";
+    ctx.font = `400 22px ${fonts.sans}`;
+    ctx.fillText(guest.guestCity.trim(), centerX, afterGuestY + 2);
+  }
+
+  y += boxHeight + 30;
+
+  // Tagline
+  ctx.fillStyle = "#5B4A32";
+  ctx.font = `500 21px ${fonts.display}`;
+  const taglineLines = wrapCanvasText(ctx, wedding.tagline, 940);
+  y = drawCenteredLines(ctx, taglineLines, centerX, y, 30) + 26;
+
+  // 3-Column Date & Venue Card
+  const stripX = 118;
+  const stripW = PAGE_W - 236;
+  const colW = stripW / 3;
+  const col1Center = stripX + colW * 0.5;
+  const col2Center = stripX + colW * 1.5;
+  const col3Center = stripX + colW * 2.5;
+
+  ctx.font = `600 20px ${fonts.display}`;
+  const marDateLines = wrapCanvasText(ctx, wedding.weddingDateDisplay, colW - 36);
+  const venueSummaryLines = wrapCanvasText(ctx, wedding.venueName, colW - 36);
+  const bouDateLines = wrapCanvasText(
+    ctx,
+    boubhatEvent ? boubhatEvent.date : "সোমবার, ২১শে ডিসেম্বর ২০২৬",
+    colW - 36
+  );
+  const maxMiddleLines = Math.max(
+    marDateLines.length,
+    venueSummaryLines.length,
+    bouDateLines.length
+  );
+  const stripH = 74 + maxMiddleLines * 28 + 38;
+
+  drawRoundedRect(ctx, stripX, y, stripW, stripH, 14, "#FEFBF5", "#A88340", 2);
+
+  ctx.strokeStyle = "#D6C29A";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(stripX + colW, y + 20);
+  ctx.lineTo(stripX + colW, y + stripH - 20);
+  ctx.moveTo(stripX + colW * 2, y + 20);
+  ctx.lineTo(stripX + colW * 2, y + stripH - 20);
+  ctx.stroke();
+
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 17px ${fonts.sans}`;
+  ctx.fillText("শুভ বিবাহের দিন", col1Center, y + 22);
+  ctx.fillText("বরের বাসভবন", col2Center, y + 22);
+  ctx.fillText("প্রীতিভোজ / বৌভাত", col3Center, y + 22);
+
+  ctx.fillStyle = "#4A3B28";
+  ctx.font = `600 20px ${fonts.display}`;
+  drawCenteredLines(ctx, marDateLines, col1Center, y + 58, 28);
+  drawCenteredLines(ctx, venueSummaryLines, col2Center, y + 58, 28);
+  drawCenteredLines(ctx, bouDateLines, col3Center, y + 58, 28);
+
+  const subY = y + 62 + maxMiddleLines * 28;
+  ctx.fillStyle = "#7B6648";
+  ctx.font = `400 17px ${fonts.sans}`;
+  ctx.fillText("০৪ পৌষ ১৪৩৩ (বঙ্গাব্দ)", col1Center, subY);
+  ctx.fillText(`ডাকঘর: ${wedding.groom.postOffice}, ${wedding.groom.policeStation}`, col2Center, subY);
+  ctx.fillText(
+    boubhatEvent ? boubhatEvent.banglaDate : "০৫ পৌষ ১৪৩৩ (বঙ্গাব্দ)",
+    col3Center,
+    subY
+  );
+
+  // Page 1 Footer
+  ctx.fillStyle = "#7B6648";
+  ctx.font = `400 17px ${fonts.sans}`;
+  ctx.fillText(
+    "পৃষ্ঠা ১ / ২  •  পরিবারবর্গের বিবরণ, অনুষ্ঠানসূচি ও যাতায়াতের পথনির্দেশ দেখতে পরবর্তী পৃষ্ঠা দেখুন",
+    centerX,
+    PAGE_H - 118
+  );
+
+  return canvas.toDataURL("image/jpeg", 0.92);
 }
 
-function drawHeartDivider(doc: jsPDF, centerX: number, y: number, halfWidth = 46) {
-  doc.setDrawColor(184, 152, 88);
-  doc.setLineWidth(0.35);
-  doc.line(centerX - halfWidth, y, centerX - 6, y);
-  doc.line(centerX + 6, y, centerX + halfWidth, y);
-  drawSmallHeart(doc, centerX, y, 2.0);
-}
+function renderPage2(
+  backdrop: HTMLCanvasElement | null,
+  fonts: ResolvedFonts,
+  wedding: WeddingDetails,
+  guest: GuestInviteInput,
+  selectedEvents: WeddingEvent[]
+): string {
+  const { canvas, ctx } = createPageCanvas(backdrop);
+  const centerX = PAGE_W / 2;
 
-function drawSwirlFlourish(doc: jsPDF, centerX: number, y: number) {
-  doc.setDrawColor(158, 123, 59);
-  doc.setLineWidth(0.36);
-  doc.line(centerX - 40, y, centerX - 7, y);
-  doc.line(centerX + 7, y, centerX + 40, y);
-  doc.circle(centerX - 41, y, 0.85, "S");
-  doc.circle(centerX + 41, y, 0.85, "S");
-  drawSmallHeart(doc, centerX, y, 2.1);
+  ctx.textBaseline = "top";
+  ctx.textAlign = "center";
+  let y2 = 112;
+
+  // Eyebrow
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 19px ${fonts.sans}`;
+  ctx.fillText("ইনশাআল্লাহ  •  অনুষ্ঠানসূচি ও পারিবারিক পরিচিতি", centerX, y2);
+  y2 += 36;
+
+  // Couple Headline
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `400 44px ${fonts.script}`;
+  ctx.fillText(`${wedding.groom.fullName}  শুভ পরিণয়  ${wedding.bride.fullName}`, centerX, y2);
+  y2 += 56;
+
+  drawSwirlFlourishCanvas(ctx, centerX, y2);
+  y2 += 30;
+
+  // Quranic Surah Ar-Rum (30:21) Dua Card
+  ctx.font = `500 20px ${fonts.display}`;
+  const quranLines = wrapCanvasText(ctx, wedding.coupleStory, 940);
+  ctx.font = `400 17px ${fonts.sans}`;
+  const blessingLines = wrapCanvasText(ctx, wedding.blessingLine, 940);
+  const quranBoxH = 38 + quranLines.length * 28 + blessingLines.length * 24 + 14;
+
+  drawRoundedRect(ctx, 118, y2, PAGE_W - 236, quranBoxH, 14, "#FEFBF5", "#B89858", 1.8);
+
+  ctx.fillStyle = "#4A3B28";
+  ctx.font = `500 20px ${fonts.display}`;
+  const afterQuranY = drawCenteredLines(ctx, quranLines, centerX, y2 + 22, 28);
+
+  ctx.fillStyle = "#7B6648";
+  ctx.font = `400 17px ${fonts.sans}`;
+  drawCenteredLines(ctx, blessingLines, centerX, afterQuranY + 8, 24);
+
+  y2 += quranBoxH + 28;
+
+  // Groom & Bride Full Detailed Cards
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 18px ${fonts.sans}`;
+  ctx.fillText("বর ও কনে পরিচিতি", centerX, y2);
+  y2 += 30;
+
+  const cardW = 486;
+  const leftCardX = 118;
+  const rightCardX = PAGE_W - 118 - cardW;
+  const cardH = 262;
+
+  drawRoundedRect(ctx, leftCardX, y2, cardW, cardH, 14, "#FEFBF5", "#A88340", 2);
+  drawRoundedRect(ctx, rightCardX, y2, cardW, cardH, 14, "#FEFBF5", "#A88340", 2);
+
+  const drawPersonCard = (x: number, badge: string, person: WeddingDetails["groom"]) => {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#8C6A2E";
+    ctx.font = `700 16px ${fonts.sans}`;
+    ctx.fillText(badge, x + 28, y2 + 22);
+
+    ctx.fillStyle = "#4A3B28";
+    ctx.font = `700 30px ${fonts.display}`;
+    ctx.fillText(person.fullName, x + 28, y2 + 50);
+
+    ctx.fillStyle = "#5B4A32";
+    ctx.font = `400 19px ${fonts.sans}`;
+    const careLines = wrapCanvasText(ctx, `যত্নে: ${person.careOf}`, cardW - 56);
+    ctx.fillText(careLines[0] ?? "", x + 28, y2 + 90);
+
+    ctx.strokeStyle = "#DAC8A5";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x + 28, y2 + 124);
+    ctx.lineTo(x + cardW - 28, y2 + 124);
+    ctx.stroke();
+
+    ctx.fillStyle = "#4A3B28";
+    ctx.font = `400 18px ${fonts.sans}`;
+    ctx.fillText(`গ্রাম: ${person.village}`, x + 28, y2 + 140);
+    ctx.fillText(`ডাকঘর: ${person.postOffice}   •   থানা: ${person.policeStation}`, x + 28, y2 + 172);
+    ctx.fillText(`জেলা: ${person.district}`, x + 28, y2 + 204);
+    ctx.font = `700 18px ${fonts.sans}`;
+    ctx.fillText(`পিন: ${person.pin}`, x + 28, y2 + 234);
+  };
+
+  drawPersonCard(leftCardX, "পাত্র (বর)", wedding.groom);
+  drawPersonCard(rightCardX, "পাত্রী (কনে)", wedding.bride);
+
+  ctx.textAlign = "center";
+  y2 += cardH + 28;
+
+  // Detailed Ceremonies Section
+  if (selectedEvents.length > 0) {
+    ctx.fillStyle = "#8C6A2E";
+    ctx.font = `700 18px ${fonts.sans}`;
+    ctx.fillText("বিবাহের মাঙ্গলিক অনুষ্ঠানসূচি", centerX, y2);
+    y2 += 30;
+
+    const rowHeight = 110;
+    const scheduleHeight = selectedEvents.length * rowHeight + 20;
+    drawRoundedRect(ctx, 118, y2, PAGE_W - 236, scheduleHeight, 14, "#FEFBF5", "#A88340", 2);
+
+    let rowY = y2 + 22;
+    selectedEvents.forEach((ev, idx) => {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#4A3B28";
+      ctx.font = `700 23px ${fonts.display}`;
+      ctx.fillText(`${idx + 1}. ${ev.title}`, 148, rowY);
+
+      ctx.fillStyle = "#7B6648";
+      ctx.font = `400 18px ${fonts.sans}`;
+      ctx.fillText(ev.subtitle, 148, rowY + 32);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#8C6A2E";
+      ctx.font = `700 18px ${fonts.sans}`;
+      ctx.fillText(ev.date, PAGE_W - 148, rowY + 2);
+
+      ctx.font = `500 17px ${fonts.sans}`;
+      ctx.fillText(ev.banglaDate, PAGE_W - 148, rowY + 30);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#4A3B28";
+      ctx.font = `400 18px ${fonts.sans}`;
+      const tvLines = wrapCanvasText(ctx, `সময়: ${ev.time}   •   স্থান: ${ev.venue}`, 940);
+      ctx.fillText(tvLines[0] ?? "", 148, rowY + 64);
+
+      if (idx < selectedEvents.length - 1) {
+        ctx.strokeStyle = "#E1D2B4";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(148, rowY + 96);
+        ctx.lineTo(PAGE_W - 148, rowY + 96);
+        ctx.stroke();
+      }
+      rowY += rowHeight;
+    });
+
+    ctx.textAlign = "center";
+    y2 += scheduleHeight + 28;
+  }
+
+  // Groom's Residence & Toto Route Guide
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 18px ${fonts.sans}`;
+  ctx.fillText("বরের বাসভবন ও যাতায়াতের পথনির্দেশ", centerX, y2);
+  y2 += 30;
+
+  const boxInnerMaxWidth = PAGE_W - 296;
+  ctx.font = `600 19px ${fonts.display}`;
+  const addrLines = wrapCanvasText(ctx, wedding.venueAddress, boxInnerMaxWidth);
+
+  ctx.font = `400 18px ${fonts.sans}`;
+  const wrappedDirections = wedding.directions.map((dir) =>
+    wrapCanvasText(ctx, `•  ${dir}`, boxInnerMaxWidth)
+  );
+  const totalDirLines = wrappedDirections.reduce((acc, lines) => acc + lines.length, 0);
+  const dirBoxH = 38 + addrLines.length * 28 + totalDirLines * 26 + 14;
+
+  drawRoundedRect(ctx, 118, y2, PAGE_W - 236, dirBoxH, 14, "#FEFBF5", "#A88340", 2);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#4A3B28";
+  ctx.font = `600 19px ${fonts.display}`;
+  let dirY = y2 + 20;
+  for (const line of addrLines) {
+    ctx.fillText(line, 148, dirY);
+    dirY += 28;
+  }
+
+  dirY += 8;
+  ctx.fillStyle = "#5B4A32";
+  ctx.font = `400 18px ${fonts.sans}`;
+  for (const lines of wrappedDirections) {
+    for (const line of lines) {
+      ctx.fillText(line, 148, dirY);
+      dirY += 26;
+    }
+  }
+
+  ctx.textAlign = "center";
+  y2 += dirBoxH + 24;
+
+  // Personal Note / Dua
+  const noteText = guest.personalNote.trim() || wedding.defaultInviteNote;
+  ctx.fillStyle = "#5B4A32";
+  ctx.font = `500 19px ${fonts.display}`;
+  const noteLines = wrapCanvasText(ctx, `"${noteText}"`, 940);
+  const afterNoteY = drawCenteredLines(ctx, noteLines, centerX, y2, 26);
+
+  // Bottom Inviting Families & Closing Blessing
+  const footerY = Math.max(afterNoteY + 26, PAGE_H - 225);
+  drawHeartDividerCanvas(ctx, centerX, footerY - 18, 270);
+
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 17px ${fonts.sans}`;
+  ctx.fillText("আন্তরিক শ্রদ্ধা ও দোয়া কামনায়", centerX, footerY);
+
+  ctx.fillStyle = "#4A3B28";
+  ctx.font = `400 18px ${fonts.sans}`;
+  const familiesLine = wedding.rsvpContacts
+    .map((c) => `${c.name} (${c.relation} • ${c.phone})`)
+    .join("   |   ");
+  const famLines = wrapCanvasText(ctx, familiesLine, 960);
+  const afterFamY = drawCenteredLines(ctx, famLines, centerX, footerY + 28, 25);
+
+  if (wedding.helpPhone?.trim()) {
+    ctx.fillStyle = "#8C6A2E";
+    ctx.font = `700 18px ${fonts.sans}`;
+    ctx.fillText(`${wedding.helpLabel}: ${wedding.helpPhone}`, centerX, afterFamY + 4);
+  }
+
+  ctx.fillStyle = "#8C6A2E";
+  ctx.font = `700 19px ${fonts.display}`;
+  ctx.fillText("আপনাদের দোয়া ও সানুগ্রহ উপস্থিতিই আমাদের পরম পাওনা", centerX, PAGE_H - 116);
+
+  return canvas.toDataURL("image/jpeg", 0.92);
 }
 
 function sanitizeFileName(name: string): string {
   const cleaned = name
     .trim()
-    .replace(/[^a-zA-Z0-9\s_-]/g, "")
+    .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, "")
     .replace(/\s+/g, "_");
-  return cleaned || "Honored_Guest";
+  return cleaned || "সম্মানিত_অতিথি";
 }
 
 export async function generateInvitationPdf(
   wedding: WeddingDetails,
   guest: GuestInviteInput
 ): Promise<GeneratedPdfResult> {
-  const [bismillahPng, coupleAsset, bgDataUrl] = await Promise.all([
-    renderArabicBismillahPng(wedding.arabicBismillah),
+  const [fonts, coupleAsset, backdrop] = await Promise.all([
+    resolveAppFonts(),
     loadNikahCoupleAsset(),
-    getThemedPdfBackground(),
+    getBackdropCanvas(),
   ]);
 
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-
-  const pageWidth = doc.internal.pageSize.getWidth(); // 210mm
-  const pageHeight = doc.internal.pageSize.getHeight(); // 297mm
-  const centerX = pageWidth / 2;
-
-  const rawName = guest.guestName.trim() || "Valued Guest & Family";
+  const rawName = guest.guestName.trim() || "সম্মানিত অতিথি ও পরিবার";
   const addressedGuest = guest.salutation.trim()
     ? `${guest.salutation.trim()} ${rawName}`
     : rawName;
@@ -439,461 +959,32 @@ export async function generateInvitationPdf(
   const boubhatEvent =
     wedding.events.find((e) => e.id === "boubhat") ?? wedding.events[wedding.events.length - 1];
 
-  // ============================================================================
-  // PAGE 1: ROYAL NIKAH COVER, GUEST INVITE & KEY DATES
-  // ============================================================================
-  drawRoyalPageFrame(doc, pageWidth, pageHeight, bgDataUrl);
+  const page1DataUrl = renderPage1(
+    backdrop,
+    fonts,
+    coupleAsset,
+    wedding,
+    guest,
+    addressedGuest,
+    boubhatEvent
+  );
+  const page2DataUrl = renderPage2(backdrop, fonts, wedding, guest, selectedEvents);
 
-  let y = 20;
-
-  // Arabic Bismillah
-  if (bismillahPng) {
-    const bWidth = 76;
-    const bHeight = (140 / 960) * bWidth;
-    doc.addImage(bismillahPng, "PNG", centerX - bWidth / 2, y, bWidth, bHeight);
-    y += bHeight + 2;
-  } else {
-    doc.setFont("times", "bold");
-    doc.setFontSize(10.5);
-    doc.setTextColor(140, 106, 46);
-    doc.text(wedding.sacredHeader.toUpperCase(), centerX, y + 5, { align: "center" });
-    y += 9;
-  }
-
-  // Assalamu Alaikum & Quranic Verse
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
-  doc.setTextColor(91, 74, 50);
-  doc.text("ASSALAMU ALAIKUM WARAHMATULLAHI WABARAKATUH", centerX, y + 2, {
-    align: "center",
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4",
   });
-  y += 6;
 
-  doc.setFont("times", "italic");
-  doc.setFontSize(10.5);
-  doc.setTextColor(123, 102, 72);
-  doc.text(wedding.quranicVerse, centerX, y + 1, { align: "center" });
-  y += 9;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
 
-  // "YOU ARE CORDIALLY INVITED TO"
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(91, 74, 50);
-  doc.text("YOU ARE CORDIALLY INVITED TO", centerX, y, { align: "center" });
-  doc.setDrawColor(184, 152, 88);
-  doc.setLineWidth(0.28);
-  doc.line(centerX - 64, y - 1, centerX - 33, y - 1);
-  doc.line(centerX + 33, y - 1, centerX + 64, y - 1);
-  y += 9.5;
-
-  // Calligraphic "Save the Date"
-  doc.setFont("times", "italic");
-  doc.setFontSize(26);
-  doc.setTextColor(140, 106, 46);
-  doc.text("Save the Date", centerX, y, { align: "center" });
-  y += 2.5;
-
-  // Nikah Couple & Masjid Dome Illustration
-  if (coupleAsset) {
-    const imgHeight = 60;
-    const imgWidth = imgHeight * coupleAsset.aspectRatio;
-    doc.addImage(
-      coupleAsset.dataUrl,
-      "JPEG",
-      centerX - imgWidth / 2,
-      y,
-      imgWidth,
-      imgHeight
-    );
-    y += imgHeight + 4;
-  } else {
-    y += 6;
-  }
-
-  // Couple Headline ("Mamud Karim weds Tanjila Khatun")
-  const coupleLine = `${wedding.groom.fullName}  weds  ${wedding.bride.fullName}`;
-  doc.setFont("times", "bolditalic");
-  doc.setFontSize(23);
-  doc.setTextColor(140, 106, 46);
-  if (doc.getTextWidth(coupleLine) > 158) {
-    doc.setFontSize(20);
-  }
-  doc.text(coupleLine, centerX, y, { align: "center" });
-  y += 5;
-
-  drawSwirlFlourish(doc, centerX, y);
-  y += 7;
-
-  // Highlighted Personalized Guest Invitation Card
-  doc.setFont("times", "bold");
-  doc.setFontSize(16);
-  const guestNameLines = doc.splitTextToSize(addressedGuest, 140);
-  const hasCity = guest.guestCity.trim().length > 0;
-  const boxHeight = 14 + guestNameLines.length * 6.5 + (hasCity ? 5.5 : 0);
-
-  doc.setFillColor(254, 251, 245);
-  doc.setDrawColor(168, 131, 64);
-  doc.setLineWidth(0.45);
-  doc.roundedRect(24, y, pageWidth - 48, boxHeight, 3, 3, "FD");
-  doc.setDrawColor(218, 195, 148);
-  doc.setLineWidth(0.2);
-  doc.roundedRect(25.5, y + 1.5, pageWidth - 51, boxHeight - 3, 2.2, 2.2);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.8);
-  doc.setTextColor(140, 106, 46);
-  doc.text("CORDIALLY INVITING", centerX, y + 6.5, { align: "center" });
-
-  doc.setFont("times", "bold");
-  doc.setFontSize(16);
-  doc.setTextColor(74, 59, 40);
-  doc.text(guestNameLines, centerX, y + 13.5, { align: "center" });
-
-  if (hasCity) {
-    doc.setFont("times", "italic");
-    doc.setFontSize(10);
-    doc.setTextColor(123, 102, 72);
-    doc.text(guest.guestCity.trim(), centerX, y + 14 + guestNameLines.length * 6.5, {
-      align: "center",
-    });
-  }
-
-  y += boxHeight + 6.5;
-
-  // Tagline
-  doc.setFont("times", "italic");
-  doc.setFontSize(10);
-  doc.setTextColor(91, 74, 50);
-  const taglineLines = doc.splitTextToSize(wedding.tagline, 154);
-  doc.text(taglineLines, centerX, y, { align: "center" });
-  y += taglineLines.length * 4.5 + 5.5;
-
-  // Clean 3-Column Date & Venue Card
-  const stripX = 20;
-  const stripW = pageWidth - 40;
-  const colW = stripW / 3;
-  const col1Center = stripX + colW * 0.5;
-  const col2Center = stripX + colW * 1.5;
-  const col3Center = stripX + colW * 2.5;
-
-  doc.setFont("times", "bold");
-  doc.setFontSize(9.2);
-  const marDateLines = doc.splitTextToSize(wedding.weddingDateDisplay, colW - 8);
-  const venueSummaryLines = doc.splitTextToSize(wedding.venueName, colW - 8);
-  const bouDateLines = doc.splitTextToSize(
-    boubhatEvent ? boubhatEvent.date : "Monday, 21st December 2026",
-    colW - 8
-  );
-  const maxMiddleLines = Math.max(
-    marDateLines.length,
-    venueSummaryLines.length,
-    bouDateLines.length
-  );
-  const stripH = 16 + maxMiddleLines * 4.5 + 6;
-
-  doc.setFillColor(254, 251, 245);
-  doc.setDrawColor(168, 131, 64);
-  doc.setLineWidth(0.35);
-  doc.roundedRect(stripX, y, stripW, stripH, 2.5, 2.5, "FD");
-
-  doc.setDrawColor(214, 194, 154);
-  doc.setLineWidth(0.25);
-  doc.line(stripX + colW, y + 3.5, stripX + colW, y + stripH - 3.5);
-  doc.line(stripX + colW * 2, y + 3.5, stripX + colW * 2, y + stripH - 3.5);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.6);
-  doc.setTextColor(140, 106, 46);
-  doc.text("MARRIAGE DAY", col1Center, y + 6.5, { align: "center" });
-  doc.text("GROOM'S RESIDENCE", col2Center, y + 6.5, { align: "center" });
-  doc.text("PROTIBHOJ / BOUBHAT", col3Center, y + 6.5, { align: "center" });
-
-  doc.setFont("times", "bold");
-  doc.setFontSize(9.2);
-  doc.setTextColor(74, 59, 40);
-  doc.text(marDateLines, col1Center, y + 12.2, { align: "center" });
-  doc.text(venueSummaryLines, col2Center, y + 12.2, { align: "center" });
-  doc.text(bouDateLines, col3Center, y + 12.2, { align: "center" });
-
-  const subY = y + 12.5 + maxMiddleLines * 4.5;
-  doc.setFont("times", "italic");
-  doc.setFontSize(8.4);
-  doc.setTextColor(123, 102, 72);
-  doc.text("04 Poush 1433 (Bangla)", col1Center, subY, { align: "center" });
-  doc.text(`P.O. ${wedding.groom.postOffice}, ${wedding.groom.policeStation}`, col2Center, subY, {
-    align: "center",
-  });
-  doc.text(
-    boubhatEvent ? boubhatEvent.banglaDate : "05 Poush 1433 (Bangla)",
-    col3Center,
-    subY,
-    { align: "center" }
-  );
-
-  doc.setFont("times", "italic");
-  doc.setFontSize(8.5);
-  doc.setTextColor(123, 102, 72);
-  doc.text(
-    "Page 1 of 2  •  Please see next page for Full Family Details, Ceremonies & Directions",
-    centerX,
-    pageHeight - 17,
-    { align: "center" }
-  );
-
-  // ============================================================================
-  // PAGE 2: FULL COUPLE & FAMILY DETAILS, CEREMONIES, DUA & TOTO DIRECTIONS
-  // ============================================================================
+  doc.addImage(page1DataUrl, "JPEG", 0, 0, pageWidth, pageHeight);
   doc.addPage("a4", "portrait");
-  drawRoyalPageFrame(doc, pageWidth, pageHeight, bgDataUrl);
-
-  let y2 = 22;
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.2);
-  doc.setTextColor(140, 106, 46);
-  doc.text("INSHA'ALLAH  •  WEDDING PROGRAMME & FAMILY DETAILS", centerX, y2, {
-    align: "center",
-  });
-  y2 += 7.5;
-
-  doc.setFont("times", "bolditalic");
-  doc.setFontSize(20);
-  doc.setTextColor(140, 106, 46);
-  doc.text(`${wedding.groom.fullName}  weds  ${wedding.bride.fullName}`, centerX, y2, {
-    align: "center",
-  });
-  y2 += 4.5;
-
-  drawSwirlFlourish(doc, centerX, y2);
-  y2 += 6.5;
-
-  // Quranic Surah Ar-Rum (30:21) Dua Card
-  doc.setFont("times", "italic");
-  doc.setFontSize(9.2);
-  const quranLines = doc.splitTextToSize(wedding.coupleStory, 156);
-  const quranBoxH = 8 + quranLines.length * 4.4 + 6;
-
-  doc.setFillColor(254, 251, 245);
-  doc.setDrawColor(184, 152, 88);
-  doc.setLineWidth(0.32);
-  doc.roundedRect(20, y2, pageWidth - 40, quranBoxH, 2.5, 2.5, "FD");
-
-  doc.setFont("times", "italic");
-  doc.setFontSize(9.2);
-  doc.setTextColor(74, 59, 40);
-  doc.text(quranLines, centerX, y2 + 6.2, { align: "center" });
-
-  doc.setFont("times", "normal");
-  doc.setFontSize(8);
-  doc.setTextColor(123, 102, 72);
-  doc.text(wedding.blessingLine, centerX, y2 + 7.2 + quranLines.length * 4.4, {
-    align: "center",
-  });
-
-  y2 += quranBoxH + 7;
-
-  // Groom & Bride Full Detailed Cards
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(140, 106, 46);
-  doc.text("THE GROOM & THE BRIDE", centerX, y2, { align: "center" });
-  y2 += 3.5;
-
-  const cardW = 82;
-  const leftCardX = 20;
-  const rightCardX = pageWidth - 20 - cardW;
-  const cardH = 44;
-
-  doc.setFillColor(254, 251, 245);
-  doc.setDrawColor(168, 131, 64);
-  doc.setLineWidth(0.35);
-  doc.roundedRect(leftCardX, y2, cardW, cardH, 2.5, 2.5, "FD");
-  doc.roundedRect(rightCardX, y2, cardW, cardH, 2.5, 2.5, "FD");
-
-  const drawPersonCard = (
-    x: number,
-    badge: string,
-    person: WeddingDetails["groom"]
-  ) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.4);
-    doc.setTextColor(140, 106, 46);
-    doc.text(badge, x + 5, y2 + 6);
-
-    doc.setFont("times", "bold");
-    doc.setFontSize(13.5);
-    doc.setTextColor(74, 59, 40);
-    doc.text(person.fullName, x + 5, y2 + 12);
-
-    doc.setFont("times", "italic");
-    doc.setFontSize(9.2);
-    doc.setTextColor(91, 74, 50);
-    const careOfLines = doc.splitTextToSize(`C/o. ${person.careOf}`, cardW - 10);
-    doc.text(careOfLines, x + 5, y2 + 17.2);
-
-    doc.setDrawColor(218, 200, 165);
-    doc.setLineWidth(0.25);
-    doc.line(x + 5, y2 + 20.5, x + cardW - 5, y2 + 20.5);
-
-    doc.setFont("times", "normal");
-    doc.setFontSize(8.8);
-    doc.setTextColor(74, 59, 40);
-    doc.text(`Vill. :  ${person.village}`, x + 5, y2 + 25.5);
-    doc.text(`P.O. :  ${person.postOffice}   •   P.S. :  ${person.policeStation}`, x + 5, y2 + 30.5);
-    doc.text(`Dist. :  ${person.district}`, x + 5, y2 + 35.5);
-    doc.setFont("times", "bold");
-    doc.text(`Pin   :  ${person.pin}`, x + 5, y2 + 40.5);
-  };
-
-  drawPersonCard(leftCardX, "THE GROOM", wedding.groom);
-  drawPersonCard(rightCardX, "THE BRIDE", wedding.bride);
-
-  y2 += cardH + 7;
-
-  // Detailed Ceremonies Section
-  if (selectedEvents.length > 0) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(140, 106, 46);
-    doc.text("AUSPICIOUS WEDDING CEREMONIES", centerX, y2, { align: "center" });
-    y2 += 3.5;
-
-    const rowHeight = 20;
-    const scheduleHeight = selectedEvents.length * rowHeight + 4;
-    doc.setFillColor(254, 251, 245);
-    doc.setDrawColor(168, 131, 64);
-    doc.setLineWidth(0.35);
-    doc.roundedRect(20, y2, pageWidth - 40, scheduleHeight, 2.5, 2.5, "FD");
-
-    let rowY = y2 + 6.5;
-    selectedEvents.forEach((ev, idx) => {
-      doc.setFont("times", "bold");
-      doc.setFontSize(11.5);
-      doc.setTextColor(74, 59, 40);
-      doc.text(`${idx + 1}. ${ev.title}`, 25, rowY);
-
-      doc.setFont("times", "italic");
-      doc.setFontSize(8.8);
-      doc.setTextColor(123, 102, 72);
-      doc.text(ev.subtitle, 25, rowY + 4.4);
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.2);
-      doc.setTextColor(140, 106, 46);
-      doc.text(ev.date, pageWidth - 25, rowY, { align: "right" });
-
-      doc.setFont("times", "italic");
-      doc.setFontSize(8.4);
-      doc.setTextColor(140, 106, 46);
-      doc.text(ev.banglaDate, pageWidth - 25, rowY + 4.4, { align: "right" });
-
-      doc.setFont("times", "normal");
-      doc.setFontSize(8.6);
-      doc.setTextColor(74, 59, 40);
-      const tvLines = doc.splitTextToSize(`Time: ${ev.time}   •   Venue: ${ev.venue}`, 158);
-      doc.text(tvLines[0] ?? "", 25, rowY + 9.4);
-
-      if (idx < selectedEvents.length - 1) {
-        doc.setDrawColor(225, 210, 180);
-        doc.setLineWidth(0.25);
-        doc.line(25, rowY + 14.2, pageWidth - 25, rowY + 14.2);
-      }
-      rowY += rowHeight;
-    });
-
-    y2 += scheduleHeight + 7;
-  }
-
-  // Groom's Residence & Toto Route Guide
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.setTextColor(140, 106, 46);
-  doc.text("GROOM'S RESIDENCE & ROUTE DIRECTIONS", centerX, y2, { align: "center" });
-  y2 += 3.5;
-
-  const boxInnerMaxWidth = pageWidth - 52;
-
-  doc.setFont("times", "bold");
-  doc.setFontSize(9.4);
-  const addrLines = doc.splitTextToSize(wedding.venueAddress, boxInnerMaxWidth);
-
-  doc.setFont("times", "normal");
-  doc.setFontSize(8.8);
-  const wrappedDirections = wedding.directions.map((dir) =>
-    doc.splitTextToSize(`•  ${dir}`, boxInnerMaxWidth)
-  );
-  const totalDirLines = wrappedDirections.reduce((acc, lines) => acc + lines.length, 0);
-
-  const dirBoxH = 10 + addrLines.length * 4.5 + totalDirLines * 4.4;
-
-  doc.setFillColor(254, 251, 245);
-  doc.setDrawColor(168, 131, 64);
-  doc.setLineWidth(0.35);
-  doc.roundedRect(20, y2, pageWidth - 40, dirBoxH, 2.5, 2.5, "FD");
-
-  doc.setFont("times", "bold");
-  doc.setFontSize(9.4);
-  doc.setTextColor(74, 59, 40);
-  doc.text(addrLines, 25, y2 + 6);
-
-  let dirY = y2 + 7.2 + addrLines.length * 4.5;
-  doc.setFont("times", "normal");
-  doc.setFontSize(8.8);
-  doc.setTextColor(91, 74, 50);
-  wrappedDirections.forEach((lines) => {
-    doc.text(lines, 25, dirY);
-    dirY += lines.length * 4.4;
-  });
-
-  y2 += dirBoxH + 7;
-
-  // Personal Note / Dua
-  const noteText = guest.personalNote.trim() || wedding.defaultInviteNote;
-  doc.setFont("times", "italic");
-  doc.setFontSize(9.2);
-  doc.setTextColor(91, 74, 50);
-  const noteLines = doc.splitTextToSize(`"${noteText}"`, 156);
-  doc.text(noteLines, centerX, y2, { align: "center" });
-
-  // Bottom Inviting Families & Closing Blessing
-  const footerY = Math.max(y2 + noteLines.length * 4.4 + 6, pageHeight - 36);
-  drawHeartDivider(doc, centerX, footerY - 4.5, 46);
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.6);
-  doc.setTextColor(140, 106, 46);
-  doc.text("WITH WARM REGARDS & DUAS FROM", centerX, footerY, { align: "center" });
-
-  doc.setFont("times", "normal");
-  doc.setFontSize(8.5);
-  doc.setTextColor(74, 59, 40);
-  const familiesLine = wedding.rsvpContacts
-    .map((c) => `${c.name} (${c.relation} • ${c.phone})`)
-    .join("   |   ");
-  const famLines = doc.splitTextToSize(familiesLine, 160);
-  doc.text(famLines, centerX, footerY + 4.5, { align: "center" });
-
-  if (wedding.helpPhone?.trim()) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.2);
-    doc.setTextColor(140, 106, 46);
-    doc.text(
-      `${wedding.helpLabel}: ${wedding.helpPhone}`,
-      centerX,
-      footerY + 5 + famLines.length * 4.2,
-      { align: "center" }
-    );
-  }
-
-  doc.setFont("times", "bold");
-  doc.setFontSize(8.8);
-  doc.setTextColor(140, 106, 46);
-  doc.text("YOUR DUAS & PRESENCE ARE THE GREATEST GIFT", centerX, pageHeight - 16.5, {
-    align: "center",
-  });
+  doc.addImage(page2DataUrl, "JPEG", 0, 0, pageWidth, pageHeight);
 
   const blob = doc.output("blob");
-  const fileName = `Nikah_Invitation_${sanitizeFileName(rawName)}.pdf`;
+  const fileName = `বিবাহের_আমন্ত্রণপত্র_${sanitizeFileName(rawName)}.pdf`;
   const sizeKb = Math.max(1, Math.round(blob.size / 1024));
 
   return { blob, fileName, sizeKb };

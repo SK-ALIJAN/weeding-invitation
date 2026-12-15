@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #f9f4ea;
   --foreground: #4a3b28;
@@ -9,6 +11,17 @@
   --gold-soft: #d5bc88;
   --cream-card: #fdfaf3;
   --parchment: #f2e9d8;
+}
+
+.dark {
+  --background: #080c16;
+  --foreground: #f4ead6;
+  --bronze: #d9c9a8;
+  --gold-deep: #e6c278;
+  --gold: #c9a154;
+  --gold-soft: #6f572b;
+  --cream-card: #111829;
+  --parchment: #151e32;
 }
 
 @theme inline {
@@ -29,6 +42,7 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans-body), system-ui, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
   background-image:
     radial-gradient(circle at 8% 8%, rgba(214, 189, 140, 0.34) 0%, transparent 38%),
     radial-gradient(circle at 92% 14%, rgba(205, 179, 130, 0.28) 0%, transparent 36%),
@@ -37,12 +51,22 @@ body {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23A88340' stroke-opacity='0.075' stroke-width='0.8'%3E%3Cpath d='M48 6L57 39L90 48L57 57L48 90L39 57L6 48L39 39Z'/%3E%3Ccircle cx='48' cy='48' r='16'/%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='96' cy='0' r='14'/%3E%3Ccircle cx='0' cy='96' r='14'/%3E%3Ccircle cx='96' cy='96' r='14'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+.dark body {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(212, 175, 99, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 85% 16%, rgba(44, 72, 138, 0.28) 0%, transparent 45%),
+    radial-gradient(circle at 20% 88%, rgba(36, 59, 112, 0.24) 0%, transparent 44%),
+    radial-gradient(circle at 88% 88%, rgba(198, 155, 76, 0.14) 0%, transparent 42%),
+    linear-gradient(180deg, #070b14 0%, #0d1424 52%, #080c17 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23D4AF63' stroke-opacity='0.06' stroke-width='0.8'%3E%3Cpath d='M48 6L57 39L90 48L57 57L48 90L39 57L6 48L39 39Z'/%3E%3Ccircle cx='48' cy='48' r='16'/%3E%3Ccircle cx='0' cy='0' r='14'/%3E%3Ccircle cx='96' cy='0' r='14'/%3E%3Ccircle cx='0' cy='96' r='14'/%3E%3Ccircle cx='96' cy='96' r='14'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 .font-display {
-  font-family: var(--font-serif-display), Georgia, serif;
+  font-family: var(--font-serif-display), "Noto Serif Bengali", Georgia, serif;
 }
 
 .font-script {
-  font-family: var(--font-script), cursive;
+  font-family: var(--font-script), "Noto Serif Bengali", cursive;
 }
 
 .font-arabic {
@@ -60,8 +84,28 @@ body {
     inset 0 0 0 1px rgba(255, 255, 255, 0.8);
 }
 
+.dark .royal-card {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(212, 175, 99, 0.12) 0%, transparent 36%),
+    radial-gradient(circle at 100% 100%, rgba(212, 175, 99, 0.1) 0%, transparent 36%),
+    linear-gradient(180deg, rgba(19, 27, 46, 0.92) 0%, rgba(12, 18, 32, 0.94) 100%);
+  border: 1px solid rgba(212, 175, 99, 0.32);
+  box-shadow:
+    0 22px 50px -20px rgba(0, 0, 0, 0.72),
+    0 0 28px -14px rgba(212, 175, 99, 0.16),
+    inset 0 0 0 1px rgba(232, 199, 123, 0.08);
+  backdrop-filter: blur(8px);
+}
+
 .gold-gradient-text {
   background: linear-gradient(135deg, #7c5c25 0%, #b68f45 50%, #7c5c25 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .gold-gradient-text {
+  background: linear-gradient(135deg, #d7b163 0%, #fae4af 50%, #c99d49 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

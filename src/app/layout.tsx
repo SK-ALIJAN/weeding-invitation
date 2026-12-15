@@ -1,29 +1,30 @@
 import type { Metadata, Viewport } from "next";
 import {
   Amiri,
-  Cormorant_Garamond,
-  Great_Vibes,
-  Plus_Jakarta_Sans,
+  Galada,
+  Noto_Sans_Bengali,
+  Noto_Serif_Bengali,
 } from "next/font/google";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { WeddingProvider } from "@/context/WeddingContext";
+import { FallingStars } from "@/components/FallingStars";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
+const notoSerifBengali = Noto_Serif_Bengali({
   variable: "--font-serif-display",
-  subsets: ["latin"],
+  subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
 });
 
-const greatVibes = Great_Vibes({
+const galada = Galada({
   variable: "--font-script",
-  subsets: ["latin"],
+  subsets: ["bengali", "latin"],
   weight: ["400"],
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const notoSansBengali = Noto_Sans_Bengali({
   variable: "--font-sans-body",
-  subsets: ["latin"],
+  subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
 });
 
@@ -37,23 +38,29 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#8C6A2E",
+  themeColor: "#090D16",
 };
 
 export const metadata: Metadata = {
-  title: "Mamud Karim weds Tanjila Khatun | Nikah & Protibhoj Invitation",
+  title: "মামুদ করিম ও তানজিলা খাতুনের শুভ বিবাহ | নিকাহ ও প্রীতিভোজের আমন্ত্রণপত্র",
   description:
-    "Bismillah-ir-Rahman-ir-Rahim — Marriage Invitation of Mamud Karim & Tanjila Khatun (Haldi: 19 Dec, Marriage: 20 Dec, Protibhoj / Boubhat: 21 Dec 2026 / 05 Poush 1433).",
+    "বিসমিল্লাহির রাহমানির রাহিম — মামুদ করিম ও তানজিলা খাতুনের শুভ বিবাহের আমন্ত্রণপত্র (গায়ে হলুদ: ১৯ ডিসেম্বর, শুভ বিবাহ: ২০ ডিসেম্বর, প্রীতিভোজ / বৌভাত: ২১ ডিসেম্বর ২০২৬ / ০৫ পৌষ ১৪৩৩)।",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
-      className={`${cormorant.variable} ${greatVibes.variable} ${plusJakarta.variable} ${amiri.variable} h-full scroll-smooth antialiased`}
+      lang="bn"
+      className={`dark ${notoSerifBengali.variable} ${galada.variable} ${notoSansBengali.variable} ${amiri.variable} h-full scroll-smooth antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-[#F9F4EA] text-[#4A3B28] font-sans selection:bg-[#8C6A2E] selection:text-[#FEFBF5]">
-        <WeddingProvider>{children}</WeddingProvider>
+      <body className="min-h-full flex flex-col bg-[#F9F4EA] dark:bg-[#080C16] text-[#4A3B28] dark:text-[#F4EAD6] font-sans selection:bg-[#8C6A2E] selection:text-[#FEFBF5] dark:selection:bg-[#D4AF63] dark:selection:text-[#080C16]">
+        <ThemeProvider>
+          <FallingStars />
+          <WeddingProvider>
+            <div className="relative z-[2] flex-1 flex flex-col">{children}</div>
+          </WeddingProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

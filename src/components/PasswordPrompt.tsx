@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ArrowLeft, Eye, EyeOff, Lock, ShieldCheck, X } from "lucide-react";
 import { BotanicalCorner } from "@/components/OrnamentDivider";
+import { toAsciiDigits } from "@/lib/bengaliNumbers";
 
 export const HOST_PASSCODE = "12345";
 
@@ -25,34 +26,34 @@ function PasscodeForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.trim() === HOST_PASSCODE) {
+    if (toAsciiDigits(password.trim()) === HOST_PASSCODE) {
       setError(null);
       setPassword("");
       onSuccess();
     } else {
-      setError("Incorrect password. Please try again.");
+      setError("ভুল পাসওয়ার্ড। অনুগ্রহ করে আবার চেষ্টা করুন।");
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="relative z-10 space-y-5">
-      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#A88340]/55 bg-[#FEFBF5] text-[#8C6A2E] shadow-xs">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#A88340]/55 dark:border-[#D4AF63]/50 bg-[#FEFBF5] dark:bg-[#172138] text-[#8C6A2E] dark:text-[#E6C278] shadow-xs">
         <Lock className="h-5 w-5" />
       </div>
 
       <div>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#4A3B28]">
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#4A3B28] dark:text-[#F4EAD6]">
           {title}
         </h2>
-        <p className="mt-1 text-xs sm:text-sm text-[#7B6648]">{description}</p>
+        <p className="mt-1 text-xs sm:text-sm text-[#7B6648] dark:text-[#C5B495]">{description}</p>
       </div>
 
       <div className="text-left">
         <label
           htmlFor="host-passcode-input"
-          className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5B4A32] mb-1.5"
+          className="block text-xs font-semibold tracking-wide text-[#5B4A32] dark:text-[#DFD0B5] mb-1.5"
         >
-          Password
+          পাসওয়ার্ড
         </label>
         <div className="relative">
           <input
@@ -65,14 +66,14 @@ function PasscodeForm({
               setPassword(e.target.value);
               if (error) setError(null);
             }}
-            placeholder="Enter password"
-            className="w-full rounded-xl border border-[#A88340]/50 bg-white pl-4 pr-11 py-2.5 text-base sm:text-sm text-[#4A3B28] placeholder:text-[#A4937A] focus:border-[#8C6A2E] focus:outline-none focus:ring-2 focus:ring-[#8C6A2E]/15"
+            placeholder="পাসওয়ার্ড লিখুন"
+            className="w-full rounded-xl border border-[#A88340]/50 dark:border-[#D4AF63]/40 bg-white dark:bg-[#0D1424] pl-4 pr-11 py-2.5 text-base sm:text-sm text-[#4A3B28] dark:text-[#F4EAD6] placeholder:text-[#A4937A] dark:placeholder:text-[#7D715E] focus:border-[#8C6A2E] dark:focus:border-[#E6C278] focus:outline-none focus:ring-2 focus:ring-[#8C6A2E]/15 dark:focus:ring-[#E6C278]/20"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="absolute inset-y-0 right-0 flex items-center px-3 text-[#7B6648] hover:text-[#4A3B28]"
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 flex items-center px-3 text-[#7B6648] dark:text-[#C5B495] hover:text-[#4A3B28] dark:hover:text-[#F4EAD6]"
+            aria-label={showPassword ? "পাসওয়ার্ড লুকান" : "পাসওয়ার্ড দেখুন"}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -80,7 +81,7 @@ function PasscodeForm({
 
         {error && (
           <p
-            className="mt-2.5 rounded-lg border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs font-medium text-rose-700"
+            className="mt-2.5 rounded-lg border border-rose-200 dark:border-rose-500/35 bg-rose-50/90 dark:bg-rose-950/60 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-200"
             role="alert"
           >
             {error}
@@ -92,17 +93,17 @@ function PasscodeForm({
         <button
           type="button"
           onClick={onCancel}
-          className="w-full sm:flex-1 whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full border border-[#A88340]/45 bg-[#FEFBF5] px-5 py-2.5 min-h-[46px] text-sm font-medium text-[#5B4A32] hover:bg-[#F2E9D8] transition cursor-pointer"
+          className="w-full sm:flex-1 whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full border border-[#A88340]/45 dark:border-[#D4AF63]/40 bg-[#FEFBF5] dark:bg-[#172138] px-5 py-2.5 min-h-[46px] text-sm font-medium text-[#5B4A32] dark:text-[#DFD0B5] hover:bg-[#F2E9D8] dark:hover:bg-[#1F2C4A] transition cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>{cancelLabel}</span>
         </button>
         <button
           type="submit"
-          className="w-full sm:flex-1 whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#9E7B3B] via-[#8C6A2E] to-[#745621] px-6 py-2.5 min-h-[46px] text-sm font-semibold text-[#FEFBF5] shadow-md hover:brightness-110 active:scale-[0.99] transition cursor-pointer"
+          className="w-full sm:flex-1 whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#9E7B3B] via-[#8C6A2E] to-[#745621] dark:from-[#C79F4F] dark:via-[#A98237] dark:to-[#866323] px-6 py-2.5 min-h-[46px] text-sm font-semibold text-[#FEFBF5] dark:text-[#0B101D] shadow-md hover:brightness-110 active:scale-[0.99] transition cursor-pointer"
         >
           <ShieldCheck className="h-4 w-4 shrink-0" />
-          <span>Unlock</span>
+          <span>খুলুন</span>
         </button>
       </div>
     </form>
@@ -126,20 +127,20 @@ export function PasswordModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="royal-card relative w-full max-w-lg rounded-3xl px-6 py-8 sm:px-10 sm:py-9 text-center shadow-2xl border border-[#A88340]/55 overflow-hidden">
+      <div className="royal-card relative w-full max-w-lg rounded-3xl px-6 py-8 sm:px-10 sm:py-9 text-center shadow-2xl border border-[#A88340]/55 dark:border-[#D4AF63]/45 overflow-hidden">
         <BotanicalCorner position="top-left" />
         <BotanicalCorner position="bottom-right" />
 
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3.5 right-3.5 z-20 rounded-full p-2 text-[#7B6648] hover:bg-[#8C6A2E]/10 hover:text-[#4A3B28] transition"
-          aria-label="Close password modal"
+          className="absolute top-3.5 right-3.5 z-20 rounded-full p-2 text-[#7B6648] dark:text-[#C5B495] hover:bg-[#8C6A2E]/10 dark:hover:bg-[#D4AF63]/15 hover:text-[#4A3B28] dark:hover:text-[#F4EAD6] transition"
+          aria-label="পাসওয়ার্ড উইন্ডো বন্ধ করুন"
         >
           <X className="h-4 w-4" />
         </button>
@@ -148,7 +149,7 @@ export function PasswordModal({
           title={title}
           description={description}
           onSuccess={onSuccess}
-          cancelLabel="Cancel"
+          cancelLabel="বাতিল"
           onCancel={onClose}
         />
       </div>
@@ -169,7 +170,7 @@ export function PasswordGateScreen({
 }) {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-10">
-      <div className="royal-card relative w-full max-w-lg rounded-3xl px-6 py-9 sm:px-10 sm:py-10 text-center shadow-2xl border border-[#A88340]/55 overflow-hidden">
+      <div className="royal-card relative w-full max-w-lg rounded-3xl px-6 py-9 sm:px-10 sm:py-10 text-center shadow-2xl border border-[#A88340]/55 dark:border-[#D4AF63]/45 overflow-hidden">
         <BotanicalCorner position="top-left" />
         <BotanicalCorner position="top-right" />
         <BotanicalCorner position="bottom-left" />
@@ -179,7 +180,7 @@ export function PasswordGateScreen({
           title={title}
           description={description}
           onSuccess={onSuccess}
-          cancelLabel="Go Back"
+          cancelLabel="ফিরে যান"
           onCancel={onBack}
         />
       </div>

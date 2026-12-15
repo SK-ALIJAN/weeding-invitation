@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { toBengaliDigits } from "@/lib/bengaliNumbers";
 
 interface TimeRemaining {
   days: number;
@@ -43,13 +44,15 @@ export function CountdownTimer({ targetISO }: { targetISO: string }) {
   if (!remaining) {
     return (
       <div className="grid grid-cols-4 gap-2 sm:gap-5 max-w-md mx-auto">
-        {["Days", "Hours", "Mins", "Secs"].map((label) => (
+        {["দিন", "ঘণ্টা", "মিনিট", "সেকেন্ড"].map((label) => (
           <div
             key={label}
-            className="rounded-xl border border-[#A88340]/35 bg-[#FEFCF7]/90 px-1.5 sm:px-3 py-2.5 sm:py-3 text-center shadow-sm"
+            className="rounded-xl border border-[#A88340]/35 dark:border-[#D4AF63]/35 bg-[#FEFCF7]/90 dark:bg-[#141D33]/90 px-1.5 sm:px-3 py-2.5 sm:py-3 text-center shadow-sm"
           >
-            <div className="font-display text-xl sm:text-3xl font-semibold text-[#8C6A2E]">--</div>
-            <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#7B6648]">
+            <div className="font-display text-xl sm:text-3xl font-semibold text-[#8C6A2E] dark:text-[#E6C278]">
+              --
+            </div>
+            <div className="text-[10px] sm:text-xs font-medium text-[#7B6648] dark:text-[#C5B495]">
               {label}
             </div>
           </div>
@@ -60,17 +63,17 @@ export function CountdownTimer({ targetISO }: { targetISO: string }) {
 
   if (remaining.isPast) {
     return (
-      <p className="inline-flex items-center rounded-full border border-[#A88340]/40 bg-[#FDF8EE] px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium text-[#8C6A2E]">
-        Celebration Day Has Arrived — Blessings to the Newlyweds!
+      <p className="inline-flex items-center rounded-full border border-[#A88340]/40 dark:border-[#D4AF63]/40 bg-[#FDF8EE] dark:bg-[#141D33]/90 px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium text-[#8C6A2E] dark:text-[#E6C278]">
+        শুভ বিবাহের দিন উপস্থিত — নবদম্পতির জন্য আন্তরিক দোয়া ও শুভকামনা!
       </p>
     );
   }
 
   const units = [
-    { label: "Days", value: remaining.days },
-    { label: "Hours", value: remaining.hours },
-    { label: "Mins", value: remaining.minutes },
-    { label: "Secs", value: remaining.seconds },
+    { label: "দিন", value: remaining.days },
+    { label: "ঘণ্টা", value: remaining.hours },
+    { label: "মিনিট", value: remaining.minutes },
+    { label: "সেকেন্ড", value: remaining.seconds },
   ];
 
   return (
@@ -78,12 +81,12 @@ export function CountdownTimer({ targetISO }: { targetISO: string }) {
       {units.map((unit) => (
         <div
           key={unit.label}
-          className="rounded-xl border border-[#A88340]/35 bg-[#FEFCF7]/95 px-1.5 sm:px-4 py-2.5 sm:py-3 text-center shadow-sm"
+          className="rounded-xl border border-[#A88340]/35 dark:border-[#D4AF63]/35 bg-[#FEFCF7]/95 dark:bg-[#141D33]/95 px-1.5 sm:px-4 py-2.5 sm:py-3 text-center shadow-sm"
         >
-          <div className="font-display text-xl sm:text-3xl font-semibold text-[#8C6A2E] tabular-nums">
-            {String(unit.value).padStart(2, "0")}
+          <div className="font-display text-xl sm:text-3xl font-semibold text-[#8C6A2E] dark:text-[#E6C278] tabular-nums">
+            {toBengaliDigits(String(unit.value).padStart(2, "0"))}
           </div>
-          <div className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#7B6648] mt-0.5">
+          <div className="text-[10px] sm:text-xs font-medium text-[#7B6648] dark:text-[#C5B495] mt-0.5">
             {unit.label}
           </div>
         </div>

@@ -9,11 +9,11 @@ export function OrnamentDivider({
 }) {
   return (
     <div className={`flex items-center justify-center gap-3 ${className}`} aria-hidden="true">
-      <div className="h-[1px] w-14 sm:w-28 bg-gradient-to-r from-transparent via-[#B89858]/70 to-[#9E7B3B]" />
+      <div className="h-[1px] w-14 sm:w-28 bg-gradient-to-r from-transparent via-[#B89858]/70 to-[#9E7B3B] dark:via-[#D4AF63]/60 dark:to-[#E6C278]" />
       {variant === "heart" ? (
         <svg
           viewBox="0 0 24 24"
-          className="h-3.5 w-3.5 text-[#9E7B3B] shrink-0"
+          className="h-3.5 w-3.5 text-[#9E7B3B] dark:text-[#E6C278] shrink-0"
           fill="currentColor"
         >
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -21,13 +21,13 @@ export function OrnamentDivider({
       ) : (
         <svg
           viewBox="0 0 24 24"
-          className="h-4 w-4 text-[#9E7B3B] shrink-0"
+          className="h-4 w-4 text-[#9E7B3B] dark:text-[#E6C278] shrink-0"
           fill="currentColor"
         >
           <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
         </svg>
       )}
-      <div className="h-[1px] w-14 sm:w-28 bg-gradient-to-l from-transparent via-[#B89858]/70 to-[#9E7B3B]" />
+      <div className="h-[1px] w-14 sm:w-28 bg-gradient-to-l from-transparent via-[#B89858]/70 to-[#9E7B3B] dark:via-[#D4AF63]/60 dark:to-[#E6C278]" />
     </div>
   );
 }
@@ -37,7 +37,7 @@ export function HeartSwirlDivider({ className = "" }: { className?: string }) {
     <div className={`flex items-center justify-center ${className}`} aria-hidden="true">
       <svg
         viewBox="0 0 280 34"
-        className="h-7 w-52 sm:w-64 text-[#9E7B3B]"
+        className="h-7 w-52 sm:w-64 text-[#9E7B3B] dark:text-[#E6C278]"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -90,7 +90,7 @@ export function BotanicalCorner({
   return (
     <svg
       viewBox="0 0 180 180"
-      className={`pointer-events-none absolute ${placement} h-28 w-28 sm:h-40 sm:w-40 text-[#A88340] opacity-75 ${transform}`}
+      className={`pointer-events-none absolute ${placement} h-28 w-28 sm:h-40 sm:w-40 text-[#A88340] dark:text-[#D4AF63] opacity-75 dark:opacity-80 ${transform}`}
       fill="none"
       aria-hidden="true"
     >

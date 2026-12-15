@@ -10,8 +10,8 @@ interface WeddingContextValue {
   isCustomized: boolean;
 }
 
-const STORAGE_KEY = "nikah-wedding-details-v6";
-const CHANGE_EVENT = "nikah-wedding-storage-change-v6";
+const STORAGE_KEY = "nikah-wedding-details-bn-v7";
+const CHANGE_EVENT = "nikah-wedding-storage-change-bn-v7";
 
 const WeddingContext = createContext<WeddingContextValue | undefined>(undefined);
 

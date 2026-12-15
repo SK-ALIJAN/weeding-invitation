@@ -26,9 +26,11 @@ import {
 } from "@/lib/generateInvitationPdf";
 import { InvitationPreviewCard } from "@/components/InvitationPreviewCard";
 import { PasswordGateScreen } from "@/components/PasswordPrompt";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { toAsciiDigits, toBengaliDigits } from "@/lib/bengaliNumbers";
 
-const SALUTATIONS = ["Janab / Mohtarma", "Mr. & Mrs.", "Bhai / Apa", "Haji / Al-Haj", "Dear", ""];
-const QUICK_SUFFIXES = ["& Family", "Sahib", "& Loved Ones"];
+const SALUTATIONS = ["জনাব / মুহতারামা", "জনাব ও বেগম", "ভাই / আপা", "হাজী / আলহাজ্ব", "প্রিয়", ""];
+const QUICK_SUFFIXES = ["ও পরিবার", "সাহেব", "ও প্রিয়জন"];
 
 function subscribeMobileQuery(callback: () => void) {
   const mql = window.matchMedia("(max-width: 767px)");
@@ -52,8 +54,8 @@ function InviteGeneratorInner() {
   const isMobile = useIsMobile();
   const [unlocked, setUnlocked] = useState(false);
 
-  const [salutation, setSalutation] = useState("Janab / Mohtarma");
-  const [guestName, setGuestName] = useState(initialGuestParam || "Imran Qureshi & Family");
+  const [salutation, setSalutation] = useState("জনাব / মুহতারামা");
+  const [guestName, setGuestName] = useState(initialGuestParam || "ইমরান কুরেশি ও পরিবার");
   const [guestCity, setGuestCity] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [personalNote, setPersonalNote] = useState("");
@@ -84,7 +86,7 @@ function InviteGeneratorInner() {
     [salutation, guestName, guestCity, personalNote, wedding.defaultInviteNote, effectiveSelectedEventIds]
   );
 
-  // Generate PDF asynchronously (renders Arabic Bismillah + Nikah illustration)
+  // Generate PDF asynchronously (renders Arabic Bismillah + crisp Bengali canvas + Nikah illustration)
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
@@ -137,7 +139,7 @@ function InviteGeneratorInner() {
   const appendSuffix = (suffix: string) => {
     const trimmed = guestName.trim();
     if (!trimmed) {
-      setGuestName(`Guest ${suffix}`);
+      setGuestName(`সম্মানিত অতিথি ${suffix}`);
       return;
     }
     if (!trimmed.toLowerCase().includes(suffix.toLowerCase())) {
@@ -146,7 +148,7 @@ function InviteGeneratorInner() {
   };
 
   const addressedGuest = useMemo(() => {
-    const raw = guestName.trim() || "Valued Guest & Family";
+    const raw = guestName.trim() || "সম্মানিত অতিথি ও পরিবার";
     return salutation.trim() ? `${salutation.trim()} ${raw}` : raw;
   }, [salutation, guestName]);
 
@@ -168,25 +170,25 @@ function InviteGeneratorInner() {
       `*${wedding.sacredHeader}*`,
       `_${wedding.quranicVerse}_`,
       ``,
-      `Assalamu Alaikum Warahmatullahi Wabarakatuh`,
-      `Dear *${addressedGuest}*,`,
+      `আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহি ওয়া বারাকাতুহ`,
+      `শ্রদ্ধেয় *${addressedGuest}*,`,
       ``,
       `${wedding.tagline}`,
-      `*${wedding.groom.fullName}* (C/o. ${wedding.groom.careOf})`,
-      `&`,
-      `*${wedding.bride.fullName}* (C/o. ${wedding.bride.careOf})`,
+      `*${wedding.groom.fullName}* (যত্নে: ${wedding.groom.careOf})`,
+      `ও`,
+      `*${wedding.bride.fullName}* (যত্নে: ${wedding.bride.careOf})`,
       ``,
-      `*Ceremonies:*`,
+      `*অনুষ্ঠানসূচি:*`,
       eventsText,
       ``,
-      `📍 *Groom's Residence:* ${wedding.venueAddress}`,
-      `🗺️ *Google Maps:* ${wedding.mapUrl}`,
+      `📍 *বরের বাসভবন:* ${wedding.venueAddress}`,
+      `🗺️ *গুগল ম্যাপ:* ${wedding.mapUrl}`,
       `📞 *${wedding.helpLabel}:* ${wedding.helpPhone}`,
-      `*How to Reach:*`,
+      `*যাতায়াতের পথনির্দেশ:*`,
       directionsText,
       ``,
       `_${note}_`,
-      origin ? `\n🌐 View full invitation: ${origin}` : "",
+      origin ? `\n🌐 সম্পূর্ণ আমন্ত্রণপত্র দেখুন: ${origin}` : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -210,22 +212,22 @@ function InviteGeneratorInner() {
 
     try {
       await navigator.share({
-        title: `${wedding.groom.firstName} weds ${wedding.bride.firstName} — Nikah Invitation`,
+        title: `${wedding.groom.firstName} ও ${wedding.bride.firstName} — শুভ বিবাহের আমন্ত্রণপত্র`,
         text: buildWhatsAppMessage(),
         files: [file],
       });
-      setStatusMessage("Shared Nikah invitation PDF via your device share sheet.");
+      setStatusMessage("আপনার ডিভাইসের শেয়ার মেনুর মাধ্যমে নিকাহ আমন্ত্রণপত্র PDF পাঠানো হয়েছে।");
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         return;
       }
-      setStatusMessage("Device file sharing was unavailable — use Share on WhatsApp below.");
+      setStatusMessage("ডিভাইস থেকে সরাসরি ফাইল শেয়ার সম্ভব হয়নি — নিচের হোয়াটসঅ্যাপে পাঠান বোতাম ব্যবহার করুন।");
     }
   };
 
   const handleShareWhatsApp = async () => {
     if (!pdfResult) return;
-    const cleanedDigits = whatsappNumber.replace(/[^\d]/g, "");
+    const cleanedDigits = toAsciiDigits(whatsappNumber).replace(/[^\d]/g, "");
     const message = buildWhatsAppMessage();
 
     if (!cleanedDigits && canShareFiles) {
@@ -234,11 +236,11 @@ function InviteGeneratorInner() {
       });
       try {
         await navigator.share({
-          title: `Nikah Invitation for ${addressedGuest}`,
+          title: `${addressedGuest}-এর জন্য শুভ বিবাহের আমন্ত্রণপত্র`,
           text: message,
           files: [file],
         });
-        setStatusMessage("Nikah invitation PDF shared successfully!");
+        setStatusMessage("নিকাহ আমন্ত্রণপত্র PDF সফলভাবে শেয়ার হয়েছে!");
         return;
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
@@ -255,7 +257,7 @@ function InviteGeneratorInner() {
 
     window.open(waUrl, "_blank", "noopener,noreferrer");
     setStatusMessage(
-      `Downloaded "${pdfResult.fileName}" and opened WhatsApp. Attach the downloaded PDF in the chat to send it!`
+      `"${pdfResult.fileName}" ডাউনলোড হয়েছে এবং হোয়াটসঅ্যাপ খোলা হয়েছে। অনুগ্রহ করে চ্যাটে ডাউনলোড করা PDF সংযুক্ত করে পাঠান!`
     );
   };
 
@@ -265,51 +267,57 @@ function InviteGeneratorInner() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      setStatusMessage("Could not copy automatically — please copy from WhatsApp preview.");
+      setStatusMessage("স্বয়ংক্রিয়ভাবে কপি করা যায়নি — অনুগ্রহ করে ম্যানুয়ালি কপি করুন।");
     }
   };
 
   if (!unlocked) {
     return (
       <PasswordGateScreen
-        title="Host Access Required"
-        description="Enter the password to create personalized guest PDF invitations and share on WhatsApp."
+        title="হোস্ট অ্যাক্সেস প্রয়োজন"
+        description="অতিথিদের জন্য ব্যক্তিগতকৃত PDF আমন্ত্রণপত্র তৈরি ও হোয়াটসঅ্যাপে পাঠাতে পাসওয়ার্ড লিখুন।"
         onSuccess={() => setUnlocked(true)}
         onBack={() => router.push("/")}
       />
     );
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-[#A88340]/45 dark:border-[#D4AF63]/40 bg-white dark:bg-[#0D1424] px-4 py-2.5 text-base sm:text-sm text-[#4A3B28] dark:text-[#F4EAD6] placeholder:text-[#A4937A] dark:placeholder:text-[#7D715E] focus:border-[#8C6A2E] dark:focus:border-[#E6C278] focus:outline-none focus:ring-2 focus:ring-[#8C6A2E]/15 dark:focus:ring-[#E6C278]/20";
+
   return (
     <div className="min-h-screen flex flex-col pb-20 lg:pb-0">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-[#A88340]/25 bg-[#F9F4EA]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#A88340]/25 dark:border-[#D4AF63]/25 bg-[#F9F4EA]/95 dark:bg-[#0B1120]/90 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#A88340]/45 bg-[#FEFBF5] px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#5B4A32] hover:bg-[#F2E9D8] transition shrink-0"
+            className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#A88340]/45 dark:border-[#D4AF63]/45 bg-[#FEFBF5] dark:bg-[#172138] px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#5B4A32] dark:text-[#F3DFB4] hover:bg-[#F2E9D8] dark:hover:bg-[#1F2C4A] transition shrink-0"
           >
-            <ArrowLeft className="h-4 w-4 text-[#8C6A2E]" />
-            <span>Back</span>
-            <span className="hidden sm:inline">to Nikah Page</span>
+            <ArrowLeft className="h-4 w-4 text-[#8C6A2E] dark:text-[#E6C278]" />
+            <span>ফিরে যান</span>
+            <span className="hidden sm:inline">মূল পাতায়</span>
           </Link>
 
-          <a
-            href="#preview-section"
-            className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-[#8C6A2E] px-3.5 py-1.5 text-xs font-semibold text-[#FEFBF5] shadow-xs"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>Preview &amp; Share</span>
-          </a>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <a
+              href="#preview-section"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-full bg-[#8C6A2E] dark:bg-[#C79F4F] px-3.5 py-1.5 text-xs font-semibold text-[#FEFBF5] dark:text-[#0B101D] shadow-xs"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>প্রিভিউ ও শেয়ার</span>
+            </a>
+          </div>
 
-          <div className="hidden sm:flex items-center gap-2 text-xs sm:text-sm text-[#5B4A32] min-w-0">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#A88340]/50 bg-[#FEFBF5] font-display text-xs font-semibold text-[#8C6A2E]">
-              {wedding.groom.monogram}&amp;{wedding.bride.monogram}
+          <div className="hidden sm:flex items-center gap-2 text-xs sm:text-sm text-[#5B4A32] dark:text-[#DFD0B5] min-w-0">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#A88340]/50 dark:border-[#D4AF63]/50 bg-[#FEFBF5] dark:bg-[#172138] font-display text-[11px] font-semibold text-[#8C6A2E] dark:text-[#E6C278]">
+              {wedding.groom.monogram} ও {wedding.bride.monogram}
             </span>
-            <span className="font-script text-2xl text-[#8C6A2E] truncate pt-0.5">
-              {wedding.groom.firstName} weds {wedding.bride.firstName}
+            <span className="font-script text-2xl text-[#8C6A2E] dark:text-[#E6C278] truncate pt-0.5">
+              {wedding.groom.firstName} ও {wedding.bride.firstName}
             </span>
-            <span className="hidden md:inline text-[#A88340]">•</span>
+            <span className="hidden md:inline text-[#A88340] dark:text-[#D4AF63]">•</span>
             <span className="hidden md:inline shrink-0">{wedding.weddingDateDisplay}</span>
           </div>
         </div>
@@ -318,43 +326,42 @@ function InviteGeneratorInner() {
       <main className="flex-1 mx-auto w-full max-w-7xl px-3.5 sm:px-6 py-6 sm:py-10">
         {/* Page Heading */}
         <div className="mb-6 sm:mb-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/35 bg-[#FEFBF5] px-3 py-1 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-[#8C6A2E]">
-            <Sparkles className="h-3.5 w-3.5 text-[#A88340]" />
-            Personalized Nikah Invitation Builder
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/35 dark:border-[#D4AF63]/35 bg-[#FEFBF5] dark:bg-[#172138] px-3 py-1 text-xs font-semibold text-[#8C6A2E] dark:text-[#E6C278]">
+            <Sparkles className="h-3.5 w-3.5 text-[#A88340] dark:text-[#E6C278]" />
+            ব্যক্তিগতকৃত নিকাহ আমন্ত্রণপত্র নির্মাতা
           </span>
-          <h1 className="mt-2 font-script text-4xl sm:text-6xl text-[#8C6A2E] leading-tight">
-            Invite Your Guests with a Custom PDF
+          <h1 className="mt-2 font-script text-4xl sm:text-6xl text-[#8C6A2E] dark:text-[#E6C278] leading-tight">
+            অতিথিদের জন্য স্বতন্ত্র PDF তৈরি করুন
           </h1>
-          <p className="mt-1.5 text-sm sm:text-base text-[#5B4A32] max-w-2xl">
-            Using the Nikah &amp; Walima details of{" "}
-            <strong className="text-[#4A3B28]">
-              {wedding.groom.firstName} &amp; {wedding.bride.firstName}
+          <p className="mt-1.5 text-sm sm:text-base text-[#5B4A32] dark:text-[#DFD0B5] max-w-2xl">
+            <strong className="text-[#4A3B28] dark:text-[#F4EAD6]">
+              {wedding.groom.firstName} ও {wedding.bride.firstName}
             </strong>
-            . Enter the guest name below to update the live preview and share on WhatsApp.
+            -এর নিকাহ ও বৌভাতের তথ্য অনুযায়ী নিচে অতিথির নাম লিখুন — সাথে সাথে লাইভ প্রিভিউ আপডেট হবে এবং হোয়াটসঅ্যাপে পাঠাতে পারবেন।
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-7 items-start">
           {/* Left Column: Guest Input Form */}
           <section className="lg:col-span-5 royal-card rounded-2xl p-5 sm:p-7 space-y-5">
-            <div className="flex items-center gap-2.5 border-b border-[#A88340]/25 pb-3.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8C6A2E] text-[#FEFBF5]">
+            <div className="flex items-center gap-2.5 border-b border-[#A88340]/25 dark:border-[#D4AF63]/25 pb-3.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#8C6A2E] dark:bg-[#C79F4F] text-[#FEFBF5] dark:text-[#0B101D]">
                 <UserPlus className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="font-display text-2xl font-semibold text-[#4A3B28]">
-                  Guest Details
+                <h2 className="font-display text-2xl font-semibold text-[#4A3B28] dark:text-[#F4EAD6]">
+                  অতিথির তথ্য
                 </h2>
-                <p className="text-xs text-[#7B6648]">
-                  Whom should this Nikah invitation be addressed to?
+                <p className="text-xs text-[#7B6648] dark:text-[#C5B495]">
+                  এই আমন্ত্রণপত্রটি কার উদ্দেশ্যে পাঠানো হবে?
                 </p>
               </div>
             </div>
 
             {/* Salutation */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5B4A32] mb-2">
-                Salutation / Prefix
+              <label className="block text-xs font-semibold text-[#5B4A32] dark:text-[#DFD0B5] mb-2">
+                সম্মোধন / উপাধি
               </label>
               <div className="flex flex-wrap gap-2">
                 {SALUTATIONS.map((prefix) => {
@@ -364,13 +371,13 @@ function InviteGeneratorInner() {
                       key={prefix || "none"}
                       type="button"
                       onClick={() => setSalutation(prefix)}
-                      className={`rounded-full px-3.5 py-2 sm:py-1.5 text-xs font-medium border transition ${
+                      className={`rounded-full px-3.5 py-2 sm:py-1.5 text-xs font-medium border transition cursor-pointer ${
                         active
-                          ? "border-[#8C6A2E] bg-[#8C6A2E] text-[#FEFBF5] shadow-xs"
-                          : "border-[#A88340]/40 bg-white text-[#5B4A32] hover:bg-[#F2E9D8]"
+                          ? "border-[#8C6A2E] dark:border-[#E6C278] bg-[#8C6A2E] dark:bg-[#C79F4F] text-[#FEFBF5] dark:text-[#0B101D] shadow-xs"
+                          : "border-[#A88340]/40 dark:border-[#D4AF63]/35 bg-white dark:bg-[#141D33] text-[#5B4A32] dark:text-[#DFD0B5] hover:bg-[#F2E9D8] dark:hover:bg-[#1D2840]"
                       }`}
                     >
-                      {prefix || "None"}
+                      {prefix || "কোনোটিই নয়"}
                     </button>
                   );
                 })}
@@ -381,26 +388,26 @@ function InviteGeneratorInner() {
             <div>
               <label
                 htmlFor="guest-name"
-                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5B4A32] mb-1.5"
+                className="block text-xs font-semibold text-[#5B4A32] dark:text-[#DFD0B5] mb-1.5"
               >
-                Guest / Family Name <span className="text-[#8C6A2E]">*</span>
+                অতিথি / পরিবারের নাম <span className="text-[#8C6A2E] dark:text-[#E6C278]">*</span>
               </label>
               <input
                 id="guest-name"
                 type="text"
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                placeholder="e.g., Imran Qureshi & Family"
-                className="w-full rounded-xl border border-[#A88340]/45 bg-white px-4 py-2.5 text-base sm:text-sm text-[#4A3B28] placeholder:text-[#A4937A] focus:border-[#8C6A2E] focus:outline-none focus:ring-2 focus:ring-[#8C6A2E]/15"
+                placeholder="যেমন: ইমরান কুরেশি ও পরিবার"
+                className={inputClass}
               />
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-[#7B6648]">Quick add:</span>
+                <span className="text-[11px] text-[#7B6648] dark:text-[#C5B495]">দ্রুত যোগ করুন:</span>
                 {QUICK_SUFFIXES.map((suffix) => (
                   <button
                     key={suffix}
                     type="button"
                     onClick={() => appendSuffix(suffix)}
-                    className="rounded-md border border-[#A88340]/35 bg-[#FEFBF5] px-2.5 py-1 text-[11px] font-medium text-[#8C6A2E] hover:bg-[#F2E9D8] transition"
+                    className="rounded-md border border-[#A88340]/35 dark:border-[#D4AF63]/35 bg-[#FEFBF5] dark:bg-[#141D33] px-2.5 py-1 text-[11px] font-medium text-[#8C6A2E] dark:text-[#E6C278] hover:bg-[#F2E9D8] dark:hover:bg-[#1D2840] transition cursor-pointer"
                   >
                     + {suffix}
                   </button>
@@ -412,25 +419,25 @@ function InviteGeneratorInner() {
             <div>
               <label
                 htmlFor="guest-city"
-                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5B4A32] mb-1.5"
+                className="block text-xs font-semibold text-[#5B4A32] dark:text-[#DFD0B5] mb-1.5"
               >
-                Guest City / Residence{" "}
-                <span className="text-[#8E7A5B] font-normal">(Optional)</span>
+                অতিথির শহর / ঠিকানা{" "}
+                <span className="text-[#8E7A5B] dark:text-[#A89678] font-normal">(ঐচ্ছিক)</span>
               </label>
               <input
                 id="guest-city"
                 type="text"
                 value={guestCity}
                 onChange={(e) => setGuestCity(e.target.value)}
-                placeholder="e.g., Barasat / Habra, North 24 Parganas"
-                className="w-full rounded-xl border border-[#A88340]/45 bg-white px-4 py-2.5 text-base sm:text-sm text-[#4A3B28] placeholder:text-[#A4937A] focus:border-[#8C6A2E] focus:outline-none"
+                placeholder="যেমন: বারাসাত / হাবড়া, উত্তর ২৪ পরগনা"
+                className={inputClass}
               />
             </div>
 
             {/* Functions Invited To */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5B4A32] mb-2">
-                Functions Included in PDF
+              <label className="block text-xs font-semibold text-[#5B4A32] dark:text-[#DFD0B5] mb-2">
+                PDF-এ অন্তর্ভুক্ত অনুষ্ঠানসমূহ
               </label>
               <div className="space-y-2">
                 {wedding.events.map((ev) => {
@@ -440,19 +447,19 @@ function InviteGeneratorInner() {
                       key={ev.id}
                       className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 sm:py-2.5 cursor-pointer transition ${
                         checked
-                          ? "border-[#8C6A2E]/45 bg-[#FEFBF5]"
-                          : "border-[#A88340]/25 bg-white/60 opacity-75"
+                          ? "border-[#8C6A2E]/45 dark:border-[#D4AF63]/45 bg-[#FEFBF5] dark:bg-[#172138]"
+                          : "border-[#A88340]/25 dark:border-[#D4AF63]/20 bg-white/60 dark:bg-[#111829]/60 opacity-75"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleEvent(ev.id)}
-                        className="mt-0.5 h-4 w-4 accent-[#8C6A2E] rounded shrink-0"
+                        className="mt-0.5 h-4 w-4 accent-[#8C6A2E] dark:accent-[#D4AF63] rounded shrink-0"
                       />
                       <div className="text-xs">
-                        <p className="font-semibold text-[#4A3B28]">{ev.title}</p>
-                        <p className="text-[#7B6648]">
+                        <p className="font-semibold text-[#4A3B28] dark:text-[#F4EAD6]">{ev.title}</p>
+                        <p className="text-[#7B6648] dark:text-[#C5B495]">
                           {ev.date} • {ev.banglaDate}
                         </p>
                       </div>
@@ -466,9 +473,10 @@ function InviteGeneratorInner() {
             <div>
               <label
                 htmlFor="personal-note"
-                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5B4A32] mb-1.5"
+                className="block text-xs font-semibold text-[#5B4A32] dark:text-[#DFD0B5] mb-1.5"
               >
-                Personal Note / Dua <span className="text-[#8E7A5B] font-normal">(Optional)</span>
+                ব্যক্তিগত বার্তা / দোয়া{" "}
+                <span className="text-[#8E7A5B] dark:text-[#A89678] font-normal">(ঐচ্ছিক)</span>
               </label>
               <textarea
                 id="personal-note"
@@ -476,7 +484,7 @@ function InviteGeneratorInner() {
                 value={personalNote}
                 onChange={(e) => setPersonalNote(e.target.value)}
                 placeholder={wedding.defaultInviteNote}
-                className="w-full rounded-xl border border-[#A88340]/45 bg-white px-4 py-2.5 text-base sm:text-sm text-[#4A3B28] placeholder:text-[#A4937A] focus:border-[#8C6A2E] focus:outline-none"
+                className={inputClass}
               />
             </div>
 
@@ -484,10 +492,12 @@ function InviteGeneratorInner() {
             <div>
               <label
                 htmlFor="whatsapp-phone"
-                className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#5B4A32] mb-1.5"
+                className="block text-xs font-semibold text-[#5B4A32] dark:text-[#DFD0B5] mb-1.5"
               >
-                Guest WhatsApp Number{" "}
-                <span className="text-[#8E7A5B] font-normal">(Optional, with country code)</span>
+                অতিথির হোয়াটসঅ্যাপ নম্বর{" "}
+                <span className="text-[#8E7A5B] dark:text-[#A89678] font-normal">
+                  (ঐচ্ছিক, কান্ট্রি কোড সহ)
+                </span>
               </label>
               <input
                 id="whatsapp-phone"
@@ -495,8 +505,8 @@ function InviteGeneratorInner() {
                 inputMode="tel"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
-                placeholder="e.g., +91 98765 43210 (blank = pick contact)"
-                className="w-full rounded-xl border border-[#A88340]/45 bg-white px-4 py-2.5 text-base sm:text-sm text-[#4A3B28] placeholder:text-[#A4937A] focus:border-[#8C6A2E] focus:outline-none"
+                placeholder="যেমন: +91 98765 43210 (খালি রাখলে নিজে কন্টাক্ট বাছুন)"
+                className={inputClass}
               />
             </div>
           </section>
@@ -507,16 +517,16 @@ function InviteGeneratorInner() {
             <div className="royal-card rounded-2xl p-5 sm:p-6">
               <div className="flex flex-col gap-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8C6A2E]">
-                    Ready to Send
+                  <p className="text-xs font-semibold tracking-wide text-[#8C6A2E] dark:text-[#E6C278]">
+                    পাঠানোর জন্য প্রস্তুত
                   </p>
-                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#4A3B28] break-words">
-                    Invitation for {addressedGuest}
+                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#4A3B28] dark:text-[#F4EAD6] break-words">
+                    {addressedGuest}-এর জন্য আমন্ত্রণপত্র
                   </h2>
-                  <p className="text-xs text-[#7B6648] mt-0.5 break-all">
+                  <p className="text-xs text-[#7B6648] dark:text-[#C5B495] mt-0.5 break-all">
                     {pdfResult
-                      ? `${pdfResult.fileName} • ${pdfResult.sizeKb} KB PDF`
-                      : "Preparing personalized Nikah PDF..."}
+                      ? `${pdfResult.fileName} • ${toBengaliDigits(pdfResult.sizeKb)} কিলোবাইট PDF`
+                      : "ব্যক্তিগতকৃত নিকাহ PDF প্রস্তুত করা হচ্ছে..."}
                   </p>
                 </div>
 
@@ -528,7 +538,7 @@ function InviteGeneratorInner() {
                     className="w-full sm:w-auto justify-center inline-flex items-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5B] disabled:opacity-60 px-5 py-3 sm:py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-md active:scale-[0.99] transition cursor-pointer"
                   >
                     <MessageCircle className="h-4 w-4 shrink-0" />
-                    <span>Share on WhatsApp</span>
+                    <span>হোয়াটসঅ্যাপে পাঠান</span>
                   </button>
 
                   <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
@@ -536,36 +546,36 @@ function InviteGeneratorInner() {
                       type="button"
                       disabled={!pdfResult}
                       onClick={triggerPdfDownload}
-                      className="justify-center inline-flex items-center gap-2 rounded-full bg-[#8C6A2E] hover:bg-[#725522] disabled:opacity-60 px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#FEFBF5] shadow-sm transition cursor-pointer"
+                      className="justify-center inline-flex items-center gap-2 rounded-full bg-[#8C6A2E] dark:bg-[#C79F4F] hover:bg-[#725522] dark:hover:bg-[#D9B365] disabled:opacity-60 px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#FEFBF5] dark:text-[#0B101D] shadow-sm transition cursor-pointer"
                     >
                       <Download className="h-4 w-4 shrink-0" />
-                      <span>Download PDF</span>
+                      <span>PDF ডাউনলোড</span>
                     </button>
 
                     {canShareFiles ? (
                       <button
                         type="button"
                         onClick={handleNativeSharePdf}
-                        className="justify-center inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/50 bg-white px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#5B4A32] hover:bg-[#F2E9D8] transition cursor-pointer"
+                        className="justify-center inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/50 dark:border-[#D4AF63]/45 bg-white dark:bg-[#172138] px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#5B4A32] dark:text-[#F3DFB4] hover:bg-[#F2E9D8] dark:hover:bg-[#1F2C4A] transition cursor-pointer"
                       >
-                        <Share2 className="h-4 w-4 shrink-0 text-[#8C6A2E]" />
-                        <span>Share PDF</span>
+                        <Share2 className="h-4 w-4 shrink-0 text-[#8C6A2E] dark:text-[#E6C278]" />
+                        <span>PDF শেয়ার</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={handleCopyMessage}
-                        className="justify-center inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/45 bg-white px-3.5 py-2.5 min-h-[44px] text-xs sm:text-sm font-medium text-[#5B4A32] hover:bg-[#F2E9D8] transition cursor-pointer"
+                        className="justify-center inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/45 dark:border-[#D4AF63]/45 bg-white dark:bg-[#172138] px-3.5 py-2.5 min-h-[44px] text-xs sm:text-sm font-medium text-[#5B4A32] dark:text-[#F3DFB4] hover:bg-[#F2E9D8] dark:hover:bg-[#1F2C4A] transition cursor-pointer"
                       >
                         {copied ? (
                           <>
-                            <Check className="h-4 w-4 text-emerald-700" />
-                            <span>Copied!</span>
+                            <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                            <span>কপি হয়েছে!</span>
                           </>
                         ) : (
                           <>
-                            <Copy className="h-4 w-4 text-[#8C6A2E]" />
-                            <span>Copy Text</span>
+                            <Copy className="h-4 w-4 text-[#8C6A2E] dark:text-[#E6C278]" />
+                            <span>বার্তা কপি করুন</span>
                           </>
                         )}
                       </button>
@@ -576,17 +586,17 @@ function InviteGeneratorInner() {
                     <button
                       type="button"
                       onClick={handleCopyMessage}
-                      className="justify-center inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/45 bg-white px-3.5 py-2.5 min-h-[42px] text-xs font-medium text-[#5B4A32] hover:bg-[#F2E9D8] transition cursor-pointer"
+                      className="justify-center inline-flex items-center gap-1.5 rounded-full border border-[#A88340]/45 dark:border-[#D4AF63]/45 bg-white dark:bg-[#172138] px-3.5 py-2.5 min-h-[42px] text-xs font-medium text-[#5B4A32] dark:text-[#F3DFB4] hover:bg-[#F2E9D8] dark:hover:bg-[#1F2C4A] transition cursor-pointer"
                     >
                       {copied ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-emerald-700" />
-                          <span>Copied!</span>
+                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>কপি হয়েছে!</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3.5 w-3.5 text-[#8C6A2E]" />
-                          <span>Copy Invite Text</span>
+                          <Copy className="h-3.5 w-3.5 text-[#8C6A2E] dark:text-[#E6C278]" />
+                          <span>আমন্ত্রণ বার্তা কপি করুন</span>
                         </>
                       )}
                     </button>
@@ -595,8 +605,8 @@ function InviteGeneratorInner() {
               </div>
 
               {statusMessage && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-700/25 bg-emerald-50 px-4 py-2.5 text-xs sm:text-sm text-emerald-900">
-                  <Send className="h-4 w-4 mt-0.5 shrink-0 text-emerald-700" />
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-700/25 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-950/60 px-4 py-2.5 text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
+                  <Send className="h-4 w-4 mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400" />
                   <span>{statusMessage}</span>
                 </div>
               )}
@@ -604,31 +614,31 @@ function InviteGeneratorInner() {
 
             {/* Preview Switcher + Live PDF Container */}
             <div className="royal-card rounded-2xl overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#A88340]/25 bg-[#F2E9D8]/75 px-3.5 sm:px-6 py-3">
-                <div className="inline-flex rounded-full border border-[#A88340]/40 bg-white p-1">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#A88340]/25 dark:border-[#D4AF63]/25 bg-[#F2E9D8]/75 dark:bg-[#141D33]/85 px-3.5 sm:px-6 py-3">
+                <div className="inline-flex rounded-full border border-[#A88340]/40 dark:border-[#D4AF63]/35 bg-white dark:bg-[#0D1424] p-1">
                   <button
                     type="button"
                     onClick={() => setPreviewOverride("pdf")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       previewMode === "pdf"
-                        ? "bg-[#8C6A2E] text-[#FEFBF5]"
-                        : "text-[#5B4A32] hover:text-[#8C6A2E]"
+                        ? "bg-[#8C6A2E] dark:bg-[#C79F4F] text-[#FEFBF5] dark:text-[#0B101D]"
+                        : "text-[#5B4A32] dark:text-[#DFD0B5] hover:text-[#8C6A2E] dark:hover:text-[#E6C278]"
                     }`}
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    Live PDF
+                    লাইভ PDF
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewOverride("card")}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                       previewMode === "card"
-                        ? "bg-[#8C6A2E] text-[#FEFBF5]"
-                        : "text-[#5B4A32] hover:text-[#8C6A2E]"
+                        ? "bg-[#8C6A2E] dark:bg-[#C79F4F] text-[#FEFBF5] dark:text-[#0B101D]"
+                        : "text-[#5B4A32] dark:text-[#DFD0B5] hover:text-[#8C6A2E] dark:hover:text-[#E6C278]"
                     }`}
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    Card Preview
+                    কার্ড প্রিভিউ
                   </button>
                 </div>
 
@@ -637,56 +647,56 @@ function InviteGeneratorInner() {
                     href={pdfUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#8C6A2E]/30 bg-white px-3 py-1.5 text-xs font-medium text-[#8C6A2E] hover:bg-[#8C6A2E] hover:text-[#FEFBF5] transition"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#8C6A2E]/30 dark:border-[#D4AF63]/35 bg-white dark:bg-[#172138] px-3 py-1.5 text-xs font-medium text-[#8C6A2E] dark:text-[#E6C278] hover:bg-[#8C6A2E] dark:hover:bg-[#C79F4F] hover:text-[#FEFBF5] dark:hover:text-[#0B101D] transition"
                   >
-                    <span>Open PDF</span>
+                    <span>PDF খুলুন</span>
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
               </div>
 
               {previewMode === "pdf" ? (
-                <div className="bg-[#EBE1CE] p-2.5 sm:p-5">
+                <div className="bg-[#EBE1CE] dark:bg-[#0D1322] p-2.5 sm:p-5">
                   {pdfUrl ? (
                     <div className="space-y-3">
                       <iframe
                         src={`${pdfUrl}#toolbar=0&navpanes=0`}
-                        title={`PDF Preview for ${addressedGuest}`}
-                        className="w-full h-[500px] sm:h-[740px] rounded-xl border border-[#A88340]/40 bg-white shadow-inner"
+                        title={`${addressedGuest}-এর জন্য PDF প্রিভিউ`}
+                        className="w-full h-[500px] sm:h-[740px] rounded-xl border border-[#A88340]/40 dark:border-[#D4AF63]/30 bg-white shadow-inner"
                       />
-                      <p className="text-center text-xs text-[#6E5A3E] px-2">
-                        On mobile browsers that don&apos;t render PDFs inline, tap{" "}
+                      <p className="text-center text-xs text-[#6E5A3E] dark:text-[#C5B495] px-2">
+                        যেসব মোবাইল ব্রাউজারে PDF সরাসরি দেখায় না, সেখানে{" "}
                         <button
                           type="button"
                           onClick={() => setPreviewOverride("card")}
-                          className="font-semibold text-[#8C6A2E] underline"
+                          className="font-semibold text-[#8C6A2E] dark:text-[#E6C278] underline"
                         >
-                          Card Preview
+                          কার্ড প্রিভিউ
                         </button>{" "}
-                        or &ldquo;Open PDF&rdquo;.
+                        অথবা &ldquo;PDF খুলুন&rdquo; বোতামে ট্যাপ করুন।
                       </p>
                     </div>
                   ) : (
-                    <div className="flex h-[420px] items-center justify-center text-sm text-[#6E5A3E]">
-                      Generating Nikah PDF preview...
+                    <div className="flex h-[420px] items-center justify-center text-sm text-[#6E5A3E] dark:text-[#C5B495]">
+                      নিকাহ PDF প্রিভিউ তৈরি হচ্ছে...
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="p-3 sm:p-6 bg-[#F9F4EA] space-y-3">
+                <div className="p-3 sm:p-6 bg-[#F9F4EA] dark:bg-[#0B1120] space-y-3">
                   <InvitationPreviewCard wedding={wedding} guest={guestInput} />
                   {isMobile && pdfUrl && (
-                    <p className="text-center text-xs text-[#6E5A3E]">
-                      This mobile preview matches your generated A4 PDF. Tap{" "}
+                    <p className="text-center text-xs text-[#6E5A3E] dark:text-[#C5B495]">
+                      এই মোবাইল প্রিভিউটি আপনার তৈরি A4 PDF-এর অনুরূপ। মূল নথি দেখতে উপরে{" "}
                       <a
                         href={pdfUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-semibold text-[#8C6A2E] underline"
+                        className="font-semibold text-[#8C6A2E] dark:text-[#E6C278] underline"
                       >
-                        Open PDF
+                        PDF খুলুন
                       </a>{" "}
-                      above to view the raw document.
+                      বোতামে ট্যাপ করুন।
                     </p>
                   )}
                 </div>
@@ -696,24 +706,26 @@ function InviteGeneratorInner() {
         </div>
       </main>
 
-      <footer className="border-t border-[#A88340]/25 bg-[#F2E9D8]/70 py-5 px-4 text-center">
-        <p className="inline-flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-[#5B4A32]">
-          <span>Developed by</span>
+      <footer className="border-t border-[#A88340]/25 dark:border-[#D4AF63]/20 bg-[#F2E9D8]/70 dark:bg-[#0A101E]/85 py-5 px-4 text-center">
+        <p className="inline-flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-[#5B4A32] dark:text-[#DFD0B5]">
+          <span>ভালোবাসার সাথে তৈরি করেছেন</span>
           <a
             href="https://in.linkedin.com/in/alijan786"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-[#8C6A2E] hover:underline underline-offset-4 transition"
+            className="font-semibold text-[#8C6A2E] dark:text-[#E6C278] hover:underline underline-offset-4 transition"
           >
-            Sk Alijan
+            শেখ আলিজান
           </a>
-          <span>with</span>
-          <Heart className="h-3.5 w-3.5 text-[#8C6A2E] fill-[#8C6A2E]" aria-label="love" />
+          <Heart
+            className="h-3.5 w-3.5 text-[#8C6A2E] dark:text-[#E6C278] fill-[#8C6A2E] dark:fill-[#E6C278]"
+            aria-label="ভালোবাসা"
+          />
         </p>
       </footer>
 
       {/* Mobile Sticky Quick Action Bar */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#A88340]/35 bg-[#F9F4EA]/95 backdrop-blur-md px-3.5 py-2.5 shadow-[0_-8px_24px_-12px_rgba(91,74,50,0.2)]">
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-[#A88340]/35 dark:border-[#D4AF63]/30 bg-[#F9F4EA]/95 dark:bg-[#0B1120]/95 backdrop-blur-md px-3.5 py-2.5 shadow-[0_-8px_24px_-12px_rgba(91,74,50,0.2)]">
         <div className="mx-auto max-w-lg flex items-center gap-2">
           <button
             type="button"
@@ -722,14 +734,14 @@ function InviteGeneratorInner() {
             className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5B] disabled:opacity-60 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white shadow-sm active:scale-[0.99] transition"
           >
             <MessageCircle className="h-4 w-4 shrink-0" />
-            <span>Share on WhatsApp</span>
+            <span>হোয়াটসঅ্যাপে পাঠান</span>
           </button>
           <button
             type="button"
             disabled={!pdfResult}
             onClick={triggerPdfDownload}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#8C6A2E] disabled:opacity-60 px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#FEFBF5] shadow-sm transition"
-            aria-label="Download PDF"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#8C6A2E] dark:bg-[#C79F4F] disabled:opacity-60 px-4 py-2.5 min-h-[44px] text-sm font-medium text-[#FEFBF5] dark:text-[#0B101D] shadow-sm transition"
+            aria-label="PDF ডাউনলোড করুন"
           >
             <Download className="h-4 w-4 shrink-0" />
             <span>PDF</span>
@@ -744,8 +756,8 @@ export default function InvitePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-sm text-[#8C6A2E]">
-          Loading personalized Nikah invitation builder...
+        <div className="min-h-screen flex items-center justify-center text-sm text-[#8C6A2E] dark:text-[#E6C278]">
+          ব্যক্তিগতকৃত নিকাহ আমন্ত্রণপত্র নির্মাতা লোড হচ্ছে...
         </div>
       }
     >
