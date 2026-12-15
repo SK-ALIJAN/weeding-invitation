@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { WeddingDetails } from "@/data/wedding";
 import { BotanicalCorner, HeartSwirlDivider } from "@/components/OrnamentDivider";
@@ -18,6 +18,7 @@ export function WelcomeSplash({
   onClose: () => void;
 }) {
   const [opening, setOpening] = useState(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const { isDark } = useTheme();
 
   if (!isOpen && !opening) {
@@ -67,11 +68,12 @@ export function WelcomeSplash({
 
       {/* Falling stars over the midnight curtains in dark mode */}
       <FallingStars className="z-[5]" />
-      {/* Gentle falling Islamic crescent moons, 8-point stars & glowing fanoos lanterns */}
-      <SplashIslamicFall opening={opening} />
+      {/* Gentle falling Islamic crescent moons, 8-point stars & glowing fanoos lanterns outside the card box */}
+      <SplashIslamicFall opening={opening} cardRef={cardRef} />
 
       {/* Center Luxury Invitation Card — sized to fit inside 100dvh cleanly without scrollbars */}
       <div
+        ref={cardRef}
         className={`relative z-10 w-full max-w-xl transition-all duration-500 ease-out ${
           opening ? "opacity-0 scale-95" : "opacity-100 scale-100"
         }`}

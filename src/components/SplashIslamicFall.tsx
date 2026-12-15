@@ -28,7 +28,6 @@ function drawCrescentWithStar(
   fillColor: string
 ) {
   ctx.save();
-  // Outer crescent moon
   ctx.beginPath();
   ctx.arc(0, 0, size, -Math.PI * 0.65, Math.PI * 0.65, false);
   ctx.arc(size * 0.38, 0, size * 0.78, Math.PI * 0.56, -Math.PI * 0.56, true);
@@ -39,7 +38,6 @@ function drawCrescentWithStar(
   ctx.lineWidth = Math.max(0.9, size * 0.08);
   ctx.stroke();
 
-  // Tiny companion 5-point/4-point star nested in crescent curve
   const sx = size * 0.42;
   const sy = -size * 0.12;
   const sr = size * 0.28;
@@ -72,13 +70,11 @@ function drawRubElHizb(
   ctx.strokeStyle = strokeColor;
   ctx.lineWidth = Math.max(0.9, size * 0.085);
 
-  // First square
   ctx.beginPath();
   ctx.rect(-half, -half, side, side);
   ctx.fill();
   ctx.stroke();
 
-  // Second square rotated 45 deg
   ctx.save();
   ctx.rotate(Math.PI / 4);
   ctx.beginPath();
@@ -87,7 +83,6 @@ function drawRubElHizb(
   ctx.stroke();
   ctx.restore();
 
-  // Inner jewel dot
   ctx.beginPath();
   ctx.arc(0, 0, size * 0.2, 0, Math.PI * 2);
   ctx.fillStyle = strokeColor;
@@ -107,7 +102,6 @@ function drawFanoosLantern(
   const w = size * 0.72;
   const h = size * 1.15;
 
-  // Soft warm inner glow
   const glow = ctx.createRadialGradient(0, h * 0.08, 1, 0, h * 0.08, size * (0.95 + pulse * 0.2));
   glow.addColorStop(0, glowColor);
   glow.addColorStop(1, "rgba(232, 199, 123, 0)");
@@ -121,12 +115,10 @@ function drawFanoosLantern(
   ctx.lineWidth = Math.max(0.95, size * 0.08);
   ctx.lineJoin = "round";
 
-  // Top hanging ring & finial
   ctx.beginPath();
   ctx.arc(0, -h * 0.56, size * 0.11, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Dome cap
   ctx.beginPath();
   ctx.moveTo(-w * 0.55, -h * 0.28);
   ctx.quadraticCurveTo(0, -h * 0.56, w * 0.55, -h * 0.28);
@@ -134,7 +126,6 @@ function drawFanoosLantern(
   ctx.fill();
   ctx.stroke();
 
-  // Lantern body (tapered Islamic hexagon silhouette)
   ctx.beginPath();
   ctx.moveTo(-w * 0.55, -h * 0.28);
   ctx.lineTo(-w * 0.72, h * 0.04);
@@ -146,19 +137,16 @@ function drawFanoosLantern(
   ctx.fill();
   ctx.stroke();
 
-  // Vertical filigree rib
   ctx.beginPath();
   ctx.moveTo(0, -h * 0.28);
   ctx.lineTo(0, h * 0.38);
   ctx.stroke();
 
-  // Inner flame / candle light
   ctx.beginPath();
   ctx.ellipse(0, h * 0.06, w * 0.18, h * 0.14, 0, 0, Math.PI * 2);
   ctx.fillStyle = strokeColor;
   ctx.fill();
 
-  // Bottom tassel finial
   ctx.beginPath();
   ctx.moveTo(-w * 0.28, h * 0.38);
   ctx.lineTo(0, h * 0.54);
@@ -187,7 +175,13 @@ function drawFourPointMote(
   ctx.restore();
 }
 
-export function SplashIslamicFall({ opening = false }: { opening?: boolean }) {
+export function SplashIslamicFall({
+  opening = false,
+  cardRef,
+}: {
+  opening?: boolean;
+  cardRef?: React.RefObject<HTMLDivElement | null>;
+}) {
   const { isDark } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -251,25 +245,18 @@ export function SplashIslamicFall({ opening = false }: { opening?: boolean }) {
             : kind === "crescent"
             ? (Math.random() - 0.5) * 0.008
             : (Math.random() - 0.5) * 0.014,
-        alpha: 0.48 + Math.random() * 0.42,
+        alpha: 0.55 + Math.random() * 0.4,
         kind,
         glowPhase: Math.random() * Math.PI * 2,
       };
     });
 
-    let tick = 0;
     let rafId = 0;
 
     const draw = () => {
-      tick += 1;
       ctx.clearRect(0, 0, width, height);
 
-      // Soften alpha subtly over the center card region so text stays ultra-legible,
-      // while glowing brightly across the open margins and curtains.
-      const cardHalfW = Math.min(288, width * 0.44);
-      const cardHalfH = Math.min(310, height * 0.4);
-      const cx = width / 2;
-      const cy = height / 2;
+      const cardRect = cardRef?.current?.getBoundingClientRect();
 
       for (const m of motifs) {
         if (!reducedMotion) {
@@ -287,27 +274,35 @@ export function SplashIslamicFall({ opening = false }: { opening?: boolean }) {
           if (m.x > width + 36) m.x = -30;
         }
 
-        const nx = Math.abs(m.x - cx) / Math.max(1, cardHalfW);
-        const ny = Math.abs(m.y - cy) / Math.max(1, cardHalfH);
-        const insideCard = nx < 0.92 && ny < 0.92;
-        const zoneScale = insideCard ? 0.24 : 1;
+        // Never draw Islamic motifs inside the invitation card box (only stars are visible there)
+        if (cardRect) {
+          const pad = m.size * 0.8;
+          const insideCard =
+            m.x >= cardRect.left - pad &&
+            m.x <= cardRect.right + pad &&
+            m.y >= cardRect.top - pad &&
+            m.y <= cardRect.bottom + pad;
+          if (insideCard) {
+            continue;
+          }
+        }
+
         const pulse = 0.5 + 0.5 * Math.sin(m.glowPhase);
-        const finalAlpha = m.alpha * zoneScale * (0.82 + 0.18 * pulse);
+        const finalAlpha = m.alpha * (0.84 + 0.16 * pulse);
 
         const strokeColor = isDark
           ? `rgba(244, 214, 146, ${finalAlpha})`
           : `rgba(140, 106, 46, ${finalAlpha * 0.9})`;
         const fillColor = isDark
-          ? `rgba(212, 175, 99, ${finalAlpha * 0.28})`
-          : `rgba(190, 152, 82, ${finalAlpha * 0.24})`;
+          ? `rgba(212, 175, 99, ${finalAlpha * 0.3})`
+          : `rgba(190, 152, 82, ${finalAlpha * 0.25})`;
         const glowColor = isDark
-          ? `rgba(255, 224, 150, ${finalAlpha * 0.45})`
+          ? `rgba(255, 224, 150, ${finalAlpha * 0.48})`
           : `rgba(218, 178, 98, ${finalAlpha * 0.35})`;
 
         ctx.save();
         ctx.translate(m.x, m.y);
         if (m.kind === "fanoos") {
-          // Gentle pendulum sway for lanterns
           ctx.rotate(Math.sin(m.swayPhase) * 0.08);
           drawFanoosLantern(ctx, m.size, strokeColor, fillColor, glowColor, pulse);
         } else {
@@ -339,12 +334,12 @@ export function SplashIslamicFall({ opening = false }: { opening?: boolean }) {
       window.removeEventListener("resize", resize);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [isDark]);
+  }, [isDark, cardRef]);
 
   return (
     <canvas
       ref={canvasRef}
-      className={`pointer-events-none fixed inset-0 z-[15] transition-opacity duration-500 ${
+      className={`pointer-events-none fixed inset-0 z-[6] transition-opacity duration-500 ${
         opening ? "opacity-0" : "opacity-100"
       }`}
       aria-hidden="true"
