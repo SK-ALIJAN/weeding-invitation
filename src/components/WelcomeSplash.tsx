@@ -5,6 +5,7 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { WeddingDetails } from "@/data/wedding";
 import { BotanicalCorner, HeartSwirlDivider } from "@/components/OrnamentDivider";
 import { FallingStars } from "@/components/FallingStars";
+import { SplashIslamicFall } from "@/components/SplashIslamicFall";
 import { useTheme } from "@/context/ThemeContext";
 
 export function WelcomeSplash({
@@ -66,6 +67,8 @@ export function WelcomeSplash({
 
       {/* Falling stars over the midnight curtains in dark mode */}
       <FallingStars className="z-[5]" />
+      {/* Gentle falling Islamic crescent moons, 8-point stars & glowing fanoos lanterns */}
+      <SplashIslamicFall opening={opening} />
 
       {/* Center Luxury Invitation Card — sized to fit inside 100dvh cleanly without scrollbars */}
       <div
@@ -73,7 +76,7 @@ export function WelcomeSplash({
           opening ? "opacity-0 scale-95" : "opacity-100 scale-100"
         }`}
       >
-        <div className="royal-card relative rounded-3xl px-5 py-5 sm:px-10 sm:py-7 text-center shadow-[0_28px_65px_-20px_rgba(91,74,50,0.35)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.85)] border border-[#A88340]/55 dark:border-[#D4AF63]/40 overflow-hidden">
+        <div className="royal-card relative rounded-3xl px-5 py-5 sm:px-10 sm:py-7 text-center shadow-[0_28px_65px_-20px_rgba(91,74,50,0.35)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.85)] border border-[#A88340]/55 dark:border-[#D4AF63]/40 overflow-hidden dark:!bg-[#0D1527]/82 backdrop-blur-md">
           <BotanicalCorner position="top-left" />
           <BotanicalCorner position="top-right" />
           <BotanicalCorner position="bottom-left" />
