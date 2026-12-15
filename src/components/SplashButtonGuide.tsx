@@ -6,19 +6,19 @@ export function SplashButtonGuide({ onClick }: { onClick?: () => void }) {
   return (
     <div
       onClick={onClick}
-      className="animate-guide-bob absolute -right-8 sm:-right-14 -top-6 sm:-top-6 z-0 flex flex-col items-center select-none cursor-pointer"
+      className="animate-guide-bob relative z-20 -ml-2 sm:-ml-1 -mt-3 sm:-mt-4 flex flex-col items-center shrink-0 select-none cursor-pointer"
       aria-hidden="true"
     >
       {/* Cute Floating Bengali Speech Bubble */}
-      <div className="relative mb-0.5 -translate-x-2 sm:translate-x-0 rounded-full border border-[#8C6A2E]/50 dark:border-[#F3DFB4]/65 bg-[#FEFBF5] dark:bg-[#1A2540] px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-[#6E511E] dark:text-[#FCE7B2] shadow-md whitespace-nowrap">
-        এখানে ক্লিক করুন!
-        <span className="absolute -bottom-1 left-4 h-2 w-2 rotate-45 border-r border-b border-[#8C6A2E]/50 dark:border-[#F3DFB4]/65 bg-[#FEFBF5] dark:bg-[#1A2540]" />
+      <div className="relative mb-0.5 rounded-full border border-[#8C6A2E]/60 dark:border-[#F3DFB4]/75 bg-[#FEFBF5] dark:bg-[#1A2540] px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-[#6E511E] dark:text-[#FCE7B2] shadow-md whitespace-nowrap">
+        ট্যাপ করুন!
+        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-2 w-2 rotate-45 border-r border-b border-[#8C6A2E]/60 dark:border-[#F3DFB4]/75 bg-[#FEFBF5] dark:bg-[#1A2540]" />
       </div>
 
-      {/* Cute Chibi Golden Star Mascot Peeking Behind the Button & Pointing Left */}
+      {/* Cute Chibi Golden Star Mascot Standing Beside the Button & Pointing Left */}
       <svg
         viewBox="0 0 96 92"
-        className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-[0_6px_10px_rgba(0,0,0,0.28)]"
+        className="h-12 w-12 sm:h-16 sm:w-16 drop-shadow-[0_6px_10px_rgba(0,0,0,0.3)]"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
