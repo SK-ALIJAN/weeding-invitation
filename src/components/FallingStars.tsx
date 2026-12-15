@@ -96,8 +96,8 @@ export function FallingStars({ className = "z-[1]" }: { className?: string }) {
 
     resize();
 
-    const twinkleCount = Math.min(115, Math.max(55, Math.floor((width * height) / 14000)));
-    const driftingCount = Math.min(42, Math.max(20, Math.floor((width * height) / 36000)));
+    const twinkleCount = Math.min(70, Math.max(35, Math.floor((width * height) / 24000)));
+    const driftingCount = Math.min(16, Math.max(8, Math.floor((width * height) / 90000)));
 
     const twinkles: TwinkleStar[] = Array.from({ length: twinkleCount }, () => ({
       x: Math.random() * width,
@@ -123,7 +123,7 @@ export function FallingStars({ className = "z-[1]" }: { className?: string }) {
     }));
 
     const shootingStars: ShootingStar[] = [];
-    let nextShootDelay = 55;
+    let nextShootDelay = 80;
     let tick = 0;
     let rafId = 0;
 
@@ -194,7 +194,7 @@ export function FallingStars({ className = "z-[1]" }: { className?: string }) {
         nextShootDelay -= 1;
         if (nextShootDelay <= 0) {
           spawnShootingStar();
-          nextShootDelay = 75 + Math.floor(Math.random() * 95);
+          nextShootDelay = 140 + Math.floor(Math.random() * 140);
         }
 
         for (let i = shootingStars.length - 1; i >= 0; i--) {

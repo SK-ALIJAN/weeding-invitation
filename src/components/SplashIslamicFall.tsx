@@ -217,23 +217,23 @@ export function SplashIslamicFall({
       return "star-mote";
     };
 
-    const count = Math.min(44, Math.max(24, Math.floor((width * height) / 34000)));
+    const count = Math.min(14, Math.max(8, Math.floor((width * height) / 110000)));
     const motifs: FallingIslamicMotif[] = Array.from({ length: count }, (_, idx) => {
       const kind = pickKind(idx);
       const baseSize =
         kind === "fanoos"
-          ? 12 + Math.random() * 8
+          ? 12 + Math.random() * 6
           : kind === "crescent"
-          ? 9 + Math.random() * 7
+          ? 9 + Math.random() * 5
           : kind === "rub-el-hizb"
-          ? 8 + Math.random() * 6
-          : 4 + Math.random() * 4.5;
+          ? 8 + Math.random() * 5
+          : 4 + Math.random() * 3.5;
 
       return {
         x: Math.random() * width,
         y: Math.random() * height,
         size: baseSize,
-        vy: 0.42 + Math.random() * 0.65,
+        vy: 0.3 + Math.random() * 0.42,
         vx: -0.15 + Math.random() * 0.3,
         swayPhase: Math.random() * Math.PI * 2,
         swaySpeed: 0.012 + Math.random() * 0.016,
