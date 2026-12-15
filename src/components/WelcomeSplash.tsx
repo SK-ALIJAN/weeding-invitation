@@ -6,6 +6,7 @@ import { WeddingDetails } from "@/data/wedding";
 import { BotanicalCorner, HeartSwirlDivider } from "@/components/OrnamentDivider";
 import { FallingStars } from "@/components/FallingStars";
 import { SplashIslamicFall } from "@/components/SplashIslamicFall";
+import { SplashButtonGuide } from "@/components/SplashButtonGuide";
 import { useTheme } from "@/context/ThemeContext";
 
 export function WelcomeSplash({
@@ -149,24 +150,27 @@ export function WelcomeSplash({
               </span>
             </div>
 
-            {/* Embossed Gold Wax Seal + Shimmer Open Invitation Button */}
-            <div className="mt-6 sm:mt-7 flex flex-col items-center gap-3.5 w-full pb-1">
-              <button
-                type="button"
-                onClick={handleEnter}
-                className="group relative inline-flex items-center justify-center cursor-pointer focus:outline-none"
-                aria-label="আমন্ত্রণপত্র খুলুন"
-              >
-                <span className="animate-seal-ring absolute inset-0 rounded-full border-2 border-[#A88340]/55 dark:border-[#E6C278]/55" />
-                <span className="relative overflow-hidden inline-flex items-center gap-3.5 rounded-full bg-gradient-to-r from-[#9E7B3B] via-[#8C6A2E] to-[#745621] dark:from-[#C79F4F] dark:via-[#A98237] dark:to-[#866323] pl-3 pr-7 py-2.5 min-h-[52px] text-sm sm:text-base font-semibold tracking-wide text-[#FEFBF5] dark:text-[#0B101D] shadow-[0_12px_28px_-8px_rgba(116,86,33,0.65)] dark:shadow-[0_12px_30px_-6px_rgba(212,175,99,0.4)] group-hover:brightness-110 active:scale-[0.98] transition">
-                  <span className="animate-shimmer pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#F3DFB4]/75 bg-[#6E511E] dark:bg-[#121A2D] font-display text-xs font-bold text-[#F9E8C3] shadow-inner">
-                    {wedding.groom.monogram} ও {wedding.bride.monogram}
+            {/* Embossed Gold Wax Seal + Shimmer Open Invitation Button + Little Cartoon Guide */}
+            <div className="mt-8 sm:mt-9 flex flex-col items-center gap-3.5 w-full pb-1">
+              <div className="relative inline-flex items-center justify-center">
+                <SplashButtonGuide onClick={handleEnter} />
+                <button
+                  type="button"
+                  onClick={handleEnter}
+                  className="group relative z-10 inline-flex items-center justify-center cursor-pointer focus:outline-none"
+                  aria-label="আমন্ত্রণপত্র খুলুন"
+                >
+                  <span className="animate-seal-ring absolute inset-0 rounded-full border-2 border-[#A88340]/55 dark:border-[#E6C278]/55" />
+                  <span className="relative overflow-hidden inline-flex items-center gap-3.5 rounded-full bg-gradient-to-r from-[#9E7B3B] via-[#8C6A2E] to-[#745621] dark:from-[#C79F4F] dark:via-[#A98237] dark:to-[#866323] pl-3 pr-7 py-2.5 min-h-[52px] text-sm sm:text-base font-semibold tracking-wide text-[#FEFBF5] dark:text-[#0B101D] shadow-[0_12px_28px_-8px_rgba(116,86,33,0.65)] dark:shadow-[0_12px_30px_-6px_rgba(212,175,99,0.4)] group-hover:brightness-110 active:scale-[0.98] transition">
+                    <span className="animate-shimmer pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+                    <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#F3DFB4]/75 bg-[#6E511E] dark:bg-[#121A2D] font-display text-xs font-bold text-[#F9E8C3] shadow-inner">
+                      {wedding.groom.monogram} ও {wedding.bride.monogram}
+                    </span>
+                    <span className="relative">আমন্ত্রণপত্র খুলুন</span>
+                    <ArrowRight className="relative h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
                   </span>
-                  <span className="relative">আমন্ত্রণপত্র খুলুন</span>
-                  <ArrowRight className="relative h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
-                </span>
-              </button>
+                </button>
+              </div>
 
               <p className="text-[11px] sm:text-xs text-[#8E7A5B] dark:text-[#B8A787]">
                 সম্পূর্ণ বিবরণ দেখতে সিলমোহরে স্পর্শ করুন

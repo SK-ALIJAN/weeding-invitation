@@ -138,3 +138,52 @@ body {
 .animate-shimmer {
   animation: shimmer-sweep 3.2s ease-in-out infinite;
 }
+
+@keyframes guide-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+
+@keyframes guide-point {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(-5px);
+  }
+}
+
+@keyframes guide-blink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+.animate-guide-bob {
+  animation: guide-bob 2.2s ease-in-out infinite;
+}
+
+.animate-guide-point {
+  animation: guide-point 1.1s ease-in-out infinite;
+}
+
+.animate-guide-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: guide-blink 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-guide-bob,
+  .animate-guide-point,
+  .animate-guide-blink {
+    animation: none;
+  }
+}
