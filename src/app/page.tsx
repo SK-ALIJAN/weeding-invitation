@@ -60,7 +60,7 @@ export default function HomePage() {
       <header className="sticky top-0 z-30 border-b border-[#A88340]/25 dark:border-[#D4AF63]/25 bg-[#F9F4EA]/95 dark:bg-[#0B1120]/90 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
           <a href="#top" className="flex items-center gap-2.5 min-w-0">
-            <span className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-[#A88340]/55 dark:border-[#D4AF63]/55 bg-[#FEFBF5] dark:bg-[#172138] font-display text-xs sm:text-sm font-semibold text-[#8C6A2E] dark:text-[#E6C278] shadow-xs">
+            <span className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-[#A88340]/55 dark:border-[#D4AF63]/55 bg-[#FEFBF5] dark:bg-[#172138] px-1 font-display text-[10px] sm:text-xs font-semibold leading-none whitespace-nowrap text-[#8C6A2E] dark:text-[#E6C278] shadow-xs">
               {wedding.groom.monogram} ও {wedding.bride.monogram}
             </span>
             <span className="font-script text-xl sm:text-2xl text-[#8C6A2E] dark:text-[#E6C278] truncate pt-0.5">
@@ -515,7 +515,7 @@ export default function HomePage() {
       {/* Footer with CTA Button */}
       <footer className="mt-10 border-t border-[#A88340]/35 dark:border-[#D4AF63]/25 bg-gradient-to-b from-[#F2E9D8] to-[#E9DEC8] dark:from-[#0C1222] dark:to-[#070B14] text-[#4A3B28] dark:text-[#F4EAD6]">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 py-12 sm:py-16 text-center">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#A88340]/55 dark:border-[#D4AF63]/55 bg-[#FEFBF5] dark:bg-[#172138] font-display text-sm font-semibold text-[#8C6A2E] dark:text-[#E6C278] shadow-xs">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#A88340]/55 dark:border-[#D4AF63]/55 bg-[#FEFBF5] dark:bg-[#172138] px-1 font-display text-xs sm:text-sm font-semibold leading-none whitespace-nowrap text-[#8C6A2E] dark:text-[#E6C278] shadow-xs">
             {wedding.groom.monogram} ও {wedding.bride.monogram}
           </div>
 

@@ -311,7 +311,7 @@ function InviteGeneratorInner() {
           </div>
 
           <div className="hidden sm:flex items-center gap-2 text-xs sm:text-sm text-[#5B4A32] dark:text-[#DFD0B5] min-w-0">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#A88340]/50 dark:border-[#D4AF63]/50 bg-[#FEFBF5] dark:bg-[#172138] font-display text-[11px] font-semibold text-[#8C6A2E] dark:text-[#E6C278]">
+            <span className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-[#A88340]/50 dark:border-[#D4AF63]/50 bg-[#FEFBF5] dark:bg-[#172138] px-1 font-display text-[10px] font-semibold leading-none whitespace-nowrap text-[#8C6A2E] dark:text-[#E6C278]">
               {wedding.groom.monogram} ও {wedding.bride.monogram}
             </span>
             <span className="font-script text-2xl text-[#8C6A2E] dark:text-[#E6C278] truncate pt-0.5">

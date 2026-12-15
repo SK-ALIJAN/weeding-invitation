@@ -5,6 +5,15 @@ import { useTheme } from "@/context/ThemeContext";
 
 type MotifKind = "crescent" | "rub-el-hizb" | "fanoos" | "star-mote";
 
+interface TwinkleStar {
+  x: number;
+  y: number;
+  radius: number;
+  baseAlpha: number;
+  speed: number;
+  phase: number;
+}
+
 interface FallingIslamicMotif {
   x: number;
   y: number;
@@ -102,12 +111,10 @@ function drawFanoosLantern(
   const w = size * 0.72;
   const h = size * 1.15;
 
-  const glow = ctx.createRadialGradient(0, h * 0.08, 1, 0, h * 0.08, size * (0.95 + pulse * 0.2));
-  glow.addColorStop(0, glowColor);
-  glow.addColorStop(1, "rgba(232, 199, 123, 0)");
-  ctx.fillStyle = glow;
+  // Lightweight soft halo without allocating a CanvasGradient every frame
+  ctx.fillStyle = glowColor;
   ctx.beginPath();
-  ctx.arc(0, h * 0.08, size * 1.15, 0, Math.PI * 2);
+  ctx.arc(0, h * 0.06, size * (0.68 + pulse * 0.14), 0, Math.PI * 2);
   ctx.fill();
 
   ctx.strokeStyle = strokeColor;
@@ -194,20 +201,43 @@ export function SplashIslamicFall({
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let cachedCardRect: DOMRect | null = cardRef?.current?.getBoundingClientRect() ?? null;
+
+    const updateCardRect = () => {
+      cachedCardRect = cardRef?.current?.getBoundingClientRect() ?? null;
+    };
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      updateCardRect();
     };
 
     resize();
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && cardRef?.current) {
+      resizeObserver = new ResizeObserver(updateCardRect);
+      resizeObserver.observe(cardRef.current);
+    }
+
+    // Subtle twinkling background stars (visible both around and gently behind the card box)
+    const starCount = Math.min(55, Math.max(28, Math.floor((width * height) / 28000)));
+    const stars: TwinkleStar[] = Array.from({ length: starCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      radius: 0.7 + Math.random() * 1.2,
+      baseAlpha: 0.25 + Math.random() * 0.5,
+      speed: 0.015 + Math.random() * 0.025,
+      phase: Math.random() * Math.PI * 2,
+    }));
 
     const pickKind = (idx: number): MotifKind => {
       const mod = idx % 10;
@@ -251,13 +281,26 @@ export function SplashIslamicFall({
       };
     });
 
+    let tick = 0;
     let rafId = 0;
 
     const draw = () => {
+      tick += 1;
       ctx.clearRect(0, 0, width, height);
 
-      const cardRect = cardRef?.current?.getBoundingClientRect();
+      // 1. Twinkling stars everywhere (dark mode only)
+      if (isDark) {
+        for (const s of stars) {
+          const pulse = reducedMotion ? 0 : Math.sin(tick * s.speed + s.phase) * 0.25;
+          const alpha = Math.max(0.1, Math.min(0.9, s.baseAlpha + pulse));
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(248, 226, 170, ${alpha})`;
+          ctx.fill();
+        }
+      }
 
+      // 2. Gently falling Islamic motifs strictly outside the invitation card box
       for (const m of motifs) {
         if (!reducedMotion) {
           m.swayPhase += m.swaySpeed;
@@ -274,14 +317,13 @@ export function SplashIslamicFall({
           if (m.x > width + 36) m.x = -30;
         }
 
-        // Never draw Islamic motifs inside the invitation card box (only stars are visible there)
-        if (cardRect) {
+        if (cachedCardRect) {
           const pad = m.size * 0.8;
           const insideCard =
-            m.x >= cardRect.left - pad &&
-            m.x <= cardRect.right + pad &&
-            m.y >= cardRect.top - pad &&
-            m.y <= cardRect.bottom + pad;
+            m.x >= cachedCardRect.left - pad &&
+            m.x <= cachedCardRect.right + pad &&
+            m.y >= cachedCardRect.top - pad &&
+            m.y <= cachedCardRect.bottom + pad;
           if (insideCard) {
             continue;
           }
@@ -297,8 +339,8 @@ export function SplashIslamicFall({
           ? `rgba(212, 175, 99, ${finalAlpha * 0.3})`
           : `rgba(190, 152, 82, ${finalAlpha * 0.25})`;
         const glowColor = isDark
-          ? `rgba(255, 224, 150, ${finalAlpha * 0.48})`
-          : `rgba(218, 178, 98, ${finalAlpha * 0.35})`;
+          ? `rgba(255, 224, 150, ${finalAlpha * 0.16})`
+          : `rgba(218, 178, 98, ${finalAlpha * 0.14})`;
 
         ctx.save();
         ctx.translate(m.x, m.y);
@@ -332,6 +374,7 @@ export function SplashIslamicFall({
     window.addEventListener("resize", resize);
     return () => {
       window.removeEventListener("resize", resize);
+      resizeObserver?.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [isDark, cardRef]);
@@ -339,7 +382,7 @@ export function SplashIslamicFall({
   return (
     <canvas
       ref={canvasRef}
-      className={`pointer-events-none fixed inset-0 z-[6] transition-opacity duration-500 ${
+      className={`pointer-events-none fixed inset-0 z-[5] transition-opacity duration-500 ${
         opening ? "opacity-0" : "opacity-100"
       }`}
       aria-hidden="true"

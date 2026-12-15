@@ -13,25 +13,29 @@ import "./globals.css";
 const notoSerifBengali = Noto_Serif_Bengali({
   variable: "--font-serif-display",
   subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "600", "700"],
+  display: "swap",
 });
 
 const galada = Galada({
   variable: "--font-script",
   subsets: ["bengali", "latin"],
   weight: ["400"],
+  display: "swap",
 });
 
 const notoSansBengali = Noto_Sans_Bengali({
   variable: "--font-sans-body",
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const amiri = Amiri({
   variable: "--font-arabic",
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
+  display: "swap",
 });
 
 export const viewport: Viewport = {

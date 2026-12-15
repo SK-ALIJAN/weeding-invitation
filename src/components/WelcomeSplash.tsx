@@ -4,9 +4,11 @@ import React, { useRef, useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { WeddingDetails } from "@/data/wedding";
 import { BotanicalCorner, HeartSwirlDivider } from "@/components/OrnamentDivider";
-import { FallingStars } from "@/components/FallingStars";
 import { SplashIslamicFall } from "@/components/SplashIslamicFall";
-import { SplashButtonGuide } from "@/components/SplashButtonGuide";
+import {
+  SplashButtonPeekabooHead,
+  SplashButtonPeekabooPaws,
+} from "@/components/SplashButtonGuide";
 import { useTheme } from "@/context/ThemeContext";
 
 export function WelcomeSplash({
@@ -67,19 +69,17 @@ export function WelcomeSplash({
         }}
       />
 
-      {/* Falling stars over the midnight curtains in dark mode */}
-      <FallingStars className="z-[5]" />
-      {/* Gentle falling Islamic crescent moons, 8-point stars & glowing fanoos lanterns outside the card box */}
+      {/* Single unified splash canvas: stars everywhere + Islamic motifs outside the card box */}
       <SplashIslamicFall opening={opening} cardRef={cardRef} />
 
-      {/* Center Luxury Invitation Card — sized to fit inside 100dvh cleanly without scrollbars */}
+      {/* Center Luxury Invitation Card — compact enough to leave starry margins around it */}
       <div
         ref={cardRef}
-        className={`relative z-10 w-full max-w-xl transition-all duration-500 ease-out ${
+        className={`relative z-10 w-full max-w-lg transition-all duration-500 ease-out ${
           opening ? "opacity-0 scale-95" : "opacity-100 scale-100"
         }`}
       >
-        <div className="royal-card relative rounded-3xl px-5 py-5 sm:px-10 sm:py-7 text-center shadow-[0_28px_65px_-20px_rgba(91,74,50,0.35)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.85)] border border-[#A88340]/55 dark:border-[#D4AF63]/40 overflow-hidden dark:!bg-[#0D1527]/82 backdrop-blur-md">
+        <div className="royal-card relative rounded-3xl px-5 py-4 sm:px-9 sm:py-5 text-center shadow-[0_28px_65px_-20px_rgba(91,74,50,0.35)] dark:shadow-[0_28px_70px_-16px_rgba(0,0,0,0.85)] border border-[#A88340]/55 dark:border-[#D4AF63]/40 overflow-hidden dark:!bg-[#0D1527]/90">
           <BotanicalCorner position="top-left" />
           <BotanicalCorner position="top-right" />
           <BotanicalCorner position="bottom-left" />
@@ -109,13 +109,15 @@ export function WelcomeSplash({
             </p>
 
             {/* Smooth Arch Frame blending seamlessly into the card */}
-            <div className="my-2.5 sm:my-3">
+            <div className="my-1.5 sm:my-2">
               <div className="rounded-t-full rounded-b-2xl border border-[#A88340]/45 dark:border-[#D4AF63]/55 p-1 bg-[#FCF8EF]/85 dark:bg-[#1C2742]/90 shadow-xs dark:shadow-[0_0_24px_-6px_rgba(212,175,99,0.28)]">
-                <div className="w-28 h-32 sm:w-36 sm:h-40 overflow-hidden rounded-t-full rounded-b-xl border border-[#A88340]/25 bg-[#F9F4EA]">
+                <div className="w-24 h-28 sm:w-32 sm:h-36 overflow-hidden rounded-t-full rounded-b-xl border border-[#A88340]/25 bg-[#F9F4EA]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/images/nikah-couple.jpg"
                     alt={`${wedding.groom.firstName} ও ${wedding.bride.firstName}`}
+                    decoding="async"
+                    fetchPriority="high"
                     className="h-full w-full object-cover object-center mix-blend-multiply scale-[1.15]"
                   />
                 </div>
@@ -150,26 +152,31 @@ export function WelcomeSplash({
               </span>
             </div>
 
-            {/* Embossed Gold Wax Seal + Shimmer Open Invitation Button + Little Cartoon Guide */}
-            <div className="mt-6 sm:mt-8 flex flex-col items-center gap-3 w-full pb-1">
-              <div className="flex items-center justify-center max-w-full">
+            {/* Embossed Gold Wax Seal + Wider Shimmer Button + Peekaboo Baby Behind Top Edge */}
+            <div className="mt-10 sm:mt-11 flex flex-col items-center gap-2.5 w-full pb-0.5">
+              <div className="relative inline-flex items-center justify-center">
+                {/* Baby hiding behind the button (z-[5]), peeking up and dipping down */}
+                <SplashButtonPeekabooHead onClick={handleEnter} />
+
                 <button
                   type="button"
                   onClick={handleEnter}
-                  className="group relative z-10 inline-flex items-center justify-center cursor-pointer focus:outline-none"
+                  className="group relative z-10 inline-flex items-center justify-center max-w-full min-w-[258px] sm:min-w-[308px] cursor-pointer focus:outline-none"
                   aria-label="আমন্ত্রণপত্র খুলুন"
                 >
                   <span className="animate-seal-ring absolute inset-0 rounded-full border-2 border-[#A88340]/55 dark:border-[#E6C278]/55" />
-                  <span className="relative overflow-hidden inline-flex items-center gap-2 sm:gap-3.5 rounded-full bg-gradient-to-r from-[#9E7B3B] via-[#8C6A2E] to-[#745621] dark:from-[#C79F4F] dark:via-[#A98237] dark:to-[#866323] pl-2 pr-4 sm:pl-3 sm:pr-7 py-2 sm:py-2.5 min-h-[46px] sm:min-h-[52px] text-[13px] sm:text-base font-semibold tracking-wide text-[#FEFBF5] dark:text-[#0B101D] shadow-[0_12px_28px_-8px_rgba(116,86,33,0.65)] dark:shadow-[0_12px_30px_-6px_rgba(212,175,99,0.4)] group-hover:brightness-110 active:scale-[0.98] transition">
+                  <span className="relative w-full overflow-hidden inline-flex items-center justify-between gap-3 sm:gap-4 rounded-full bg-gradient-to-r from-[#9E7B3B] via-[#8C6A2E] to-[#745621] dark:from-[#C79F4F] dark:via-[#A98237] dark:to-[#866323] pl-3.5 pr-7 sm:pl-4 sm:pr-8 py-2 min-h-[48px] sm:min-h-[52px] text-sm sm:text-base font-semibold tracking-wide text-[#FEFBF5] dark:text-[#0B101D] shadow-[0_12px_28px_-8px_rgba(116,86,33,0.65)] dark:shadow-[0_12px_30px_-6px_rgba(212,175,99,0.4)] group-hover:brightness-110 active:scale-[0.98] transition">
                     <span className="animate-shimmer pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-                    <span className="relative flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full border border-[#F3DFB4]/75 bg-[#6E511E] dark:bg-[#121A2D] font-display text-[11px] sm:text-xs font-bold text-[#F9E8C3] shadow-inner">
+                    <span className="relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-[#F3DFB4]/75 bg-[#6E511E] dark:bg-[#121A2D] px-1 font-display text-[10px] sm:text-[11px] font-bold leading-none whitespace-nowrap text-[#F9E8C3] shadow-inner">
                       {wedding.groom.monogram} ও {wedding.bride.monogram}
                     </span>
                     <span className="relative whitespace-nowrap">আমন্ত্রণপত্র খুলুন</span>
-                    <ArrowRight className="relative h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="relative h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
                   </span>
                 </button>
-                <SplashButtonGuide onClick={handleEnter} />
+
+                {/* Little baby paw gripping button rim + pointing hand gesture tapping the button */}
+                <SplashButtonPeekabooPaws onClick={handleEnter} />
               </div>
 
               <p className="text-[11px] sm:text-xs text-[#8E7A5B] dark:text-[#B8A787]">

@@ -42,7 +42,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage access errors.
     }
-    setThemeState(initial);
+    if (initial !== "dark") {
+      setThemeState(initial);
+    }
     applyThemeToDom(initial);
   }, []);
 
