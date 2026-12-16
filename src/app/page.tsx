@@ -27,6 +27,7 @@ import { EditWeddingModal } from "@/components/EditWeddingModal";
 import { WelcomeSplash } from "@/components/WelcomeSplash";
 import { PasswordModal } from "@/components/PasswordPrompt";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MusicToggle } from "@/components/MusicToggle";
 import { toAsciiDigits, toBengaliDigits } from "@/lib/bengaliNumbers";
 
 export default function HomePage() {
@@ -81,6 +82,7 @@ export default function HomePage() {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <MusicToggle />
             <ThemeToggle />
             <button
               type="button"

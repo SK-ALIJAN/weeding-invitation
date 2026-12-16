@@ -10,6 +10,8 @@ import {
   SplashButtonPeekabooPaws,
 } from "@/components/SplashButtonGuide";
 import { useTheme } from "@/context/ThemeContext";
+import { useMusic } from "@/context/MusicContext";
+import { MusicToggle } from "@/components/MusicToggle";
 
 export function WelcomeSplash({
   wedding,
@@ -23,6 +25,7 @@ export function WelcomeSplash({
   const [opening, setOpening] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const { isDark } = useTheme();
+  const { startIfAllowed } = useMusic();
 
   if (!isOpen && !opening) {
     return null;
@@ -30,6 +33,7 @@ export function WelcomeSplash({
 
   const handleEnter = () => {
     if (opening) return;
+    startIfAllowed();
     setOpening(true);
     window.setTimeout(() => {
       setOpening(false);
@@ -71,6 +75,15 @@ export function WelcomeSplash({
 
       {/* Single unified splash canvas: stars everywhere + Islamic motifs outside the card box */}
       <SplashIslamicFall opening={opening} cardRef={cardRef} />
+
+      {/* Discreet background music toggle on the splash screen */}
+      <div
+        className={`fixed top-3.5 right-3.5 sm:top-5 sm:right-6 z-20 transition-opacity duration-300 ${
+          opening ? "opacity-0" : "opacity-100"
+        }`}
+      >
+        <MusicToggle />
+      </div>
 
       {/* Center Luxury Invitation Card — compact enough to leave starry margins around it */}
       <div

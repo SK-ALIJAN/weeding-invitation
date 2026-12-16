@@ -6,6 +6,7 @@ import {
   Noto_Serif_Bengali,
 } from "next/font/google";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { MusicProvider } from "@/context/MusicContext";
 import { WeddingProvider } from "@/context/WeddingContext";
 import { FallingStars } from "@/components/FallingStars";
 import "./globals.css";
@@ -61,9 +62,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-[#F9F4EA] dark:bg-[#080C16] text-[#4A3B28] dark:text-[#F4EAD6] font-sans selection:bg-[#8C6A2E] selection:text-[#FEFBF5] dark:selection:bg-[#D4AF63] dark:selection:text-[#080C16]">
         <ThemeProvider>
           <FallingStars />
-          <WeddingProvider>
-            <div className="relative z-[2] flex-1 flex flex-col">{children}</div>
-          </WeddingProvider>
+          <MusicProvider>
+            <WeddingProvider>
+              <div className="relative z-[2] flex-1 flex flex-col">{children}</div>
+            </WeddingProvider>
+          </MusicProvider>
         </ThemeProvider>
       </body>
     </html>

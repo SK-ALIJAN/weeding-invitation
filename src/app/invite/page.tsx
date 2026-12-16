@@ -27,6 +27,7 @@ import {
 import { InvitationPreviewCard } from "@/components/InvitationPreviewCard";
 import { PasswordGateScreen } from "@/components/PasswordPrompt";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MusicToggle } from "@/components/MusicToggle";
 import { toAsciiDigits, toBengaliDigits } from "@/lib/bengaliNumbers";
 
 const SALUTATIONS = ["জনাব / মুহতারামা", "জনাব ও বেগম", "ভাই / আপা", "হাজী / আলহাজ্ব", "প্রিয়", ""];
@@ -299,7 +300,8 @@ function InviteGeneratorInner() {
             <span className="hidden sm:inline">মূল পাতায়</span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <MusicToggle />
             <ThemeToggle />
             <a
               href="#preview-section"
