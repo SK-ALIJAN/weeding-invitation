@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 
 interface MusicContextValue {
   isPlaying: boolean;
+  waitingForGesture: boolean;
   toggleMusic: () => void;
   startMusic: () => void;
   stopMusic: () => void;
@@ -17,6 +18,7 @@ const MusicContext = createContext<MusicContextValue | undefined>(undefined);
 
 export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [waitingForGesture, setWaitingForGesture] = useState(false);
 
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
@@ -34,6 +36,13 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       const steps = 14;
       let current = 0;
       fadeTimerRef.current = window.setInterval(() => {
+        if (audioElRef.current !== audio) {
+          if (fadeTimerRef.current) {
+            window.clearInterval(fadeTimerRef.current);
+            fadeTimerRef.current = null;
+          }
+          return;
+        }
         current += 1;
         const ratio = current / steps;
         audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ratio));
@@ -69,20 +78,32 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     if (!audio) return;
 
     isStartingRef.current = true;
+    audio.muted = false;
     audio
       .play()
       .then(() => {
+        if (audioElRef.current !== audio) return;
         isStartingRef.current = false;
-        if (userMutedRef.current) {
+        if (userMutedRef.current || audio.paused) {
           audio.pause();
           return;
         }
         isPlayingRef.current = true;
         setIsPlaying(true);
+        setWaitingForGesture(false);
         fadeAudioElement(audio, TARGET_VOLUME);
       })
-      .catch(() => {
+      .catch((err) => {
+        if (audioElRef.current !== audio) return;
         isStartingRef.current = false;
+
+        // Browser blocked unmuted autoplay before first interaction:
+        // silently pre-buffer muted so the very first tap unmutes instantaneously.
+        if (err instanceof DOMException && err.name === "NotAllowedError") {
+          setWaitingForGesture(true);
+          audio.muted = true;
+          audio.play().catch(() => {});
+        }
       });
   }, [ensureAudioElement, fadeAudioElement]);
 
@@ -91,11 +112,12 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     isStartingRef.current = false;
     isPlayingRef.current = false;
     setIsPlaying(false);
+    setWaitingForGesture(false);
 
     const audio = audioElRef.current;
     if (audio && !audio.paused) {
       fadeAudioElement(audio, 0, () => {
-        if (!isPlayingRef.current) {
+        if (!isPlayingRef.current && audioElRef.current === audio) {
           audio.pause();
         }
       });
@@ -116,10 +138,16 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     }
   }, [startMusic]);
 
-  // Play by default on mount; if browser blocks autoplay until first gesture,
-  // start seamlessly on the very first touch, click, or keypress anywhere.
+  // Attempt default playback right after loading and on first user interaction if browser blocks autoplay
   useEffect(() => {
+    const audio = ensureAudioElement();
     startIfAllowed();
+
+    const handleLoaded = () => {
+      if (!userMutedRef.current && !isPlayingRef.current && audio?.paused) {
+        startIfAllowed();
+      }
+    };
 
     const handleFirstGesture = (event: Event) => {
       const target = event.target as HTMLElement | null;
@@ -135,21 +163,29 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     };
 
     const cleanupUnlock = () => {
+      audio?.removeEventListener("canplaythrough", handleLoaded);
+      window.removeEventListener("load", handleLoaded);
       window.removeEventListener("pointerdown", handleFirstGesture, true);
+      window.removeEventListener("mousedown", handleFirstGesture, true);
       window.removeEventListener("touchstart", handleFirstGesture, true);
       window.removeEventListener("touchend", handleFirstGesture, true);
       window.removeEventListener("click", handleFirstGesture, true);
       window.removeEventListener("keydown", handleFirstGesture, true);
     };
 
+    audio?.addEventListener("canplaythrough", handleLoaded, { once: true });
+    if (document.readyState !== "complete") {
+      window.addEventListener("load", handleLoaded, { once: true });
+    }
     window.addEventListener("pointerdown", handleFirstGesture, true);
+    window.addEventListener("mousedown", handleFirstGesture, true);
     window.addEventListener("touchstart", handleFirstGesture, true);
     window.addEventListener("touchend", handleFirstGesture, true);
     window.addEventListener("click", handleFirstGesture, true);
     window.addEventListener("keydown", handleFirstGesture, true);
 
     return cleanupUnlock;
-  }, [startIfAllowed, startMusic]);
+  }, [ensureAudioElement, startIfAllowed, startMusic]);
 
   // Pause smoothly when tab is hidden, resume on return if active
   useEffect(() => {
@@ -178,9 +214,10 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       }
       isPlayingRef.current = false;
       isStartingRef.current = false;
-      if (audioElRef.current) {
-        audioElRef.current.pause();
-        audioElRef.current = null;
+      const audio = audioElRef.current;
+      audioElRef.current = null;
+      if (audio) {
+        audio.pause();
       }
     };
   }, []);
@@ -189,6 +226,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     <MusicContext.Provider
       value={{
         isPlaying,
+        waitingForGesture,
         toggleMusic,
         startMusic,
         stopMusic,
